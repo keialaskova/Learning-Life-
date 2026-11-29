@@ -155,3 +155,17 @@ body.large-text .feature-screen{font-size:1.1em}body.large-text .simple-row-titl
 body.night-mode .feature-screen{background:linear-gradient(180deg,#354e65 0 178px,#4b3d49 178px,#352f3d 100%);color:#f8e9df}body.night-mode .feature-header{background:linear-gradient(180deg,#354e65 0 72%,#5c4b55 73%,#4b3d49 100%)}body.night-mode .feature-header h1,body.night-mode .feature-header p{color:#fff0e6}body.night-mode .feature-panel,body.night-mode .simple-row,body.night-mode .journal-card,body.night-mode .bible-card,body.night-mode .about-card{background:#574b55;border-color:#796674;color:#fff0e6}body.night-mode .feature-panel h2,body.night-mode .simple-row-title,body.night-mode .simple-row-details b,body.night-mode .journal-card h2,body.night-mode .journal-card p,body.night-mode .bible-card blockquote,body.night-mode .about-card h2{color:#fff0e6}body.night-mode .report-tile{background:#574b55;border-color:#796674}body.night-mode .report-tile strong{color:#fff0e6}body.night-mode .setting-row b{color:#fff0e6}body.night-mode .setting-row input,body.night-mode .setting-row select{background:#3f3945;color:#fff0e6;border-color:#796674}
 @media(min-width:600px){.report-grid{max-width:650px}.simple-list,.journal-list{max-width:650px}.feature-panel,.bible-card,.about-card,.savings-total-card{max-width:650px}}
 @media(max-width:380px){.report-grid{gap:8px}.report-tile{padding:12px;min-height:88px}.report-tile strong{font-size:19px}.setting-row{align-items:flex-start;flex-direction:column}.setting-row input,.setting-row select{max-width:none;width:100%}.savings-actions{flex-wrap:wrap}}
+
+
+/* More category cards: use the project's original Bubu & Dudu sticker assets */
+.more-card{min-height:142px;padding:14px 76px 14px 15px;justify-content:flex-end;overflow:hidden}
+.more-card-sticker{position:absolute;right:9px;top:12px;width:66px;height:66px;object-fit:contain;pointer-events:none}
+.more-card .more-icon{font-size:23px;margin:0 0 5px;line-height:1}
+.more-card b{font-size:18px;line-height:1.15;max-width:100%}
+.more-card small{font-size:11px;line-height:1.25;max-width:100%;margin-top:4px}
+.more-card .more-arrow{right:12px;bottom:9px;top:auto;font-size:23px}
+@media(max-width:380px){
+  .more-card{min-height:132px;padding-right:66px}
+  .more-card-sticker{width:56px;height:56px;right:7px;top:10px}
+  .more-card b{font-size:16px}
+}
