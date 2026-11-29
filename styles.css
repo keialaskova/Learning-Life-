@@ -159,13 +159,13 @@ body.night-mode .feature-screen{background:linear-gradient(180deg,#354e65 0 178p
 
 /* More category cards: use the project's original Bubu & Dudu sticker assets */
 .more-card{min-height:142px;padding:14px 76px 14px 15px;justify-content:flex-end;overflow:hidden}
-.more-card-sticker{position:absolute;right:9px;top:12px;width:66px;height:66px;object-fit:contain;pointer-events:none}
+.more-card-sticker{position:absolute;right:9px;top:12px;width:66px;height:66px;object-fit:contain;display:block;border:0;background:transparent;pointer-events:none}
 .more-card .more-icon{font-size:23px;margin:0 0 5px;line-height:1}
 .more-card b{font-size:18px;line-height:1.15;max-width:100%}
 .more-card small{font-size:11px;line-height:1.25;max-width:100%;margin-top:4px}
 .more-card .more-arrow{right:12px;bottom:9px;top:auto;font-size:23px}
 @media(max-width:380px){
   .more-card{min-height:132px;padding-right:66px}
-  .more-card-sticker{width:56px;height:56px;right:7px;top:10px}
+  .more-card-sticker{position:absolute;right:9px;top:12px;width:66px;height:66px;object-fit:contain;display:block;border:0;background:transparent;pointer-events:none}
   .more-card b{font-size:16px}
 }
