@@ -120,6 +120,38 @@
         <p class="money-hint">Transfers only move money between wallets. They are not counted as income or expenses.</p>
       </section>
     </main>
+    <main id="moreScreen" class="feature-screen hidden" aria-label="More categories">
+      <header class="feature-header"><div><h1>More <span>♡</span></h1><p>Your other Learning Life pages</p></div><img src="assets/stickers/02_beach_hat_bears.png" alt="Bubu and Dudu"></header>
+      <section class="more-grid" aria-label="More categories">
+        <button class="more-card" type="button" data-open-page="notes"><span class="more-icon">▤</span><b>Notes</b><small>Keep your thoughts and ideas</small><span class="more-arrow">›</span></button>
+        <button class="more-card" type="button" data-open-page="goals"><span class="more-icon">◎</span><b>Goals</b><small>Track your milestones</small><span class="more-arrow">›</span></button>
+        <button class="more-card" type="button" data-open-page="tasks"><span class="more-icon">☑</span><b>Tasks</b><small>Plan what needs to get done</small><span class="more-arrow">›</span></button>
+      </section>
+      <img class="feature-bottom-sticker" src="assets/stickers/03_bubu_reading.png" alt="Bubu reading a book">
+    </main>
+
+    <main id="notesScreen" class="feature-screen hidden" aria-label="Notes">
+      <header class="feature-header"><div><h1>Notes <span>♡</span></h1><p>Save your thoughts in one place</p></div><img src="assets/stickers/01_bubu_dudu_hug.png" alt="Bubu and Dudu"></header>
+      <div class="feature-filters" id="noteFilters"><button class="feature-filter active" data-note-filter="All">All</button><button class="feature-filter" data-note-filter="Work">Work</button><button class="feature-filter" data-note-filter="Personal">Personal</button><button class="feature-filter" data-note-filter="Ideas">Ideas</button></div>
+      <section id="notesList" class="notes-grid" aria-live="polite"></section>
+      <button class="feature-fab" id="addNote" type="button" aria-label="Add note">＋</button>
+    </main>
+
+    <main id="goalsScreen" class="feature-screen hidden" aria-label="Goals">
+      <header class="feature-header"><div><h1>Goals <span>♡</span></h1><p>Little steps make big progress</p></div><img src="assets/stickers/02_beach_hat_bears.png" alt="Bubu and Dudu"></header>
+      <section class="goals-panel"><div class="goals-summary"><span class="goal-target">◎</span><div><b>My Goals</b><small id="goalProgressText">0 / 0 Completed</small></div></div><div class="goal-progress"><span id="goalProgressBar"></span></div><div id="goalsList" class="goals-list" aria-live="polite"></div></section>
+      <img class="goals-bottom-sticker" src="assets/stickers/01_bubu_dudu_hug.png" alt="Bubu and Dudu together">
+      <button class="feature-fab" id="addGoal" type="button" aria-label="Add goal">＋</button>
+    </main>
+
+    <main id="tasksScreen" class="feature-screen hidden" aria-label="Tasks">
+      <header class="feature-header"><div><h1>Tasks <span>♡</span></h1><p>One thing at a time</p></div><img src="assets/stickers/01_bubu_dudu_hug.png" alt="Bubu and Dudu"></header>
+      <div class="feature-filters" id="taskFilters"><button class="feature-filter active" data-task-filter="All">All</button><button class="feature-filter" data-task-filter="Today">Today</button><button class="feature-filter" data-task-filter="Upcoming">Upcoming</button><button class="feature-filter" data-task-filter="Done">Done</button></div>
+      <section id="fullTasksList" class="full-tasks-list" aria-live="polite"></section>
+      <img class="tasks-bottom-sticker" src="assets/stickers/06_dudu_sleeping.png" alt="Dudu resting">
+      <button class="feature-fab" id="addFullTask" type="button" aria-label="Add task">＋</button>
+    </main>
+
     <div id="moneyModal" class="money-modal hidden" role="dialog" aria-modal="true" aria-labelledby="moneyModalTitle">
       <form id="moneyForm" class="money-dialog">
         <button class="modal-close" id="closeMoneyModal" type="button" aria-label="Close">×</button>
