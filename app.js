@@ -83,7 +83,7 @@
    items.forEach(t=>{const row=document.createElement('div');row.className='money-transaction';const sym=document.createElement('span');sym.className='transaction-symbol';sym.textContent=t.kind==='income'?'⬆':t.kind==='expense'?'⬇':'⇄';const info=document.createElement('div');info.className='transaction-info';const title=document.createElement('b');title.textContent=t.description;const sub=document.createElement('small');sub.textContent=t.date+' · '+(t.kind==='transfer'?`${walletById(t.from)?.name||'Wallet'} → ${walletById(t.to)?.name||'Wallet'}`:(walletById(t.wallet)?.name||'Wallet'));info.append(title,sub);const value=document.createElement('strong');value.className='transaction-value '+(t.kind==='income'?'income':t.kind==='expense'?'expense':'');value.textContent=(t.kind==='income'?'+':t.kind==='expense'?'−':'')+peso(t.amount);row.append(sym,info,value);list.append(row)});
  }
  function showMoneyTab(tab){document.querySelectorAll('.money-tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));['overview','transactions','wallets'].forEach(k=>moneyEl('money-'+k).classList.toggle('hidden',k!==tab))}
- function setPage(page){if(!['home','calendar','money','more','notes','goals','tasks'].includes(page))page='home';
+ function setPage(page){if(!['home','calendar','money','more','notes','goals','tasks','habit','reminders','reports','journal','settings','bible','savings','about'].includes(page))page='home';
    const ds=moneyEl('dashboardScreen'),ms=moneyEl('moneyScreen'),cs=moneyEl('calendarScreen');
    const calendar=page==='calendar',money=page==='money',home=page==='home';
    ds.classList.remove('hidden');
@@ -92,13 +92,20 @@
    if(homeContent)homeContent.classList.toggle('hidden',!home);
    ms.classList.toggle('hidden',!money);
    cs.classList.toggle('hidden',!calendar);
-   ['more','notes','goals','tasks'].forEach(k=>moneyEl(k+'Screen').classList.toggle('hidden',page!==k));
-   document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===page || (['notes','goals','tasks'].includes(page)&&b.dataset.page==='more')));
+   ['more','notes','goals','tasks','habit','reminders','reports','journal','settings','bible','savings','about'].forEach(k=>moneyEl(k+'Screen').classList.toggle('hidden',page!==k));
+   document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===page || (['notes','goals','tasks','habit','reminders','reports','journal','settings','bible','savings','about'].includes(page)&&b.dataset.page==='more')));
    if(money){showMoneyTab('overview');renderMoney()}
    if(calendar)renderCalendar();
    if(page==='notes')renderNotes();
    if(page==='goals')renderGoals();
    if(page==='tasks')renderFullTasks();
+   if(page==='habit')renderHabits();
+   if(page==='reminders')renderReminders();
+   if(page==='reports')renderReports();
+   if(page==='journal')renderJournal();
+   if(page==='settings')loadSettings();
+   if(page==='bible')renderBible();
+   if(page==='savings')renderSavings();
  }
 // Notes, Goals, and Tasks are independent pages opened from More.
  const featureStore={notes:'learningLifeNotesV1',goals:'learningLifeGoalsV1',tasks:'learningLifeTasksV1'};
@@ -113,6 +120,59 @@
  moneyEl('addNote').addEventListener('click',()=>{const title=prompt('Note title:');if(!title||!title.trim())return;const body=prompt('Write your note:')||'';const category=prompt('Category: Work, Personal, or Ideas','Personal')||'Personal';const allowed=['Work','Personal','Ideas'];notesData.unshift({id:Date.now(),title:title.trim(),body:body.trim(),category:allowed.includes(category.trim())?category.trim():'Personal'});saveFeature('notes',notesData);renderNotes()});
  moneyEl('addGoal').addEventListener('click',()=>{const title=prompt('What goal would you like to add?');if(!title||!title.trim())return;goalsData.push({id:Date.now(),title:title.trim(),done:false});saveFeature('goals',goalsData);renderGoals()});
  moneyEl('addFullTask').addEventListener('click',()=>{const title=prompt('What task do you need to do?');if(!title||!title.trim())return;const when=prompt('When? Enter Today or Tomorrow','Today')||'Today';tasksData.push({id:Date.now(),title:title.trim(),when:when.trim().toLowerCase()==='today'?'Today':'Tomorrow',done:false});saveFeature('tasks',tasksData);renderFullTasks()});
+
+ // Eight additional More pages. Each page has its own browser-local data store.
+ const extraKeys={habit:'learningLifeHabitsV1',reminders:'learningLifeRemindersV1',journal:'learningLifeJournalV1',savings:'learningLifeSavings'};
+ function readArray(key){try{const value=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(value)?value:[]}catch{return []}}
+ function writeArray(key,value){localStorage.setItem(key,JSON.stringify(value))}
+ let habitsData=readArray(extraKeys.habit),remindersData=readArray(extraKeys.reminders),journalData=readArray(extraKeys.journal),savingsData=readArray(extraKeys.savings);
+ try{const legacySavings=JSON.parse(localStorage.getItem(extraKeys.savings)||'null');if(typeof legacySavings==='number'&&legacySavings>0)savingsData=[{id:'legacy-savings',amount:legacySavings,note:'Previous savings balance',date:''}];else if(!Array.isArray(legacySavings)){const oldTotal=Number(JSON.parse(localStorage.getItem('learningLifeSavingsTotal')||'0'));if(oldTotal>0)savingsData=[{id:'legacy-savings-total',amount:oldTotal,note:'Previous savings balance',date:''}]}}catch{}
+ let reminderFilter='All';
+ const todayISO=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+ const safeText=(tag,cls,value)=>{const el=document.createElement(tag);if(cls)el.className=cls;el.textContent=value;return el};
+ function simpleDeleteButton(label,onClick){const b=document.createElement('button');b.type='button';b.className='feature-delete';b.textContent='×';b.setAttribute('aria-label',label);b.addEventListener('click',onClick);return b}
+ function renderHabits(){
+   const host=moneyEl('habitList');if(!host)return;host.innerHTML='';moneyEl('habitTodayLabel').textContent=new Intl.DateTimeFormat('en-US',{weekday:'long',month:'short',day:'numeric'}).format(new Date());
+   if(!habitsData.length){host.append(makeEmpty('No habits yet. Add a small routine you want to build ♡'));return}
+   habitsData.forEach(h=>{const row=document.createElement('div');row.className='simple-row';const check=document.createElement('input');check.type='checkbox';check.checked=(h.doneDates||[]).includes(todayISO());check.setAttribute('aria-label','Mark '+h.title+' complete today');check.addEventListener('change',()=>{h.doneDates=Array.isArray(h.doneDates)?h.doneDates:[];h.doneDates=check.checked?[...h.doneDates.filter(d=>d!==todayISO()),todayISO()]:h.doneDates.filter(d=>d!==todayISO());writeArray(extraKeys.habit,habitsData);renderHabits()});const title=safeText('span','simple-row-title',h.title);const count=safeText('small','simple-row-meta',`${(h.doneDates||[]).length} day check-ins`);row.append(check,title,count,simpleDeleteButton('Delete habit',()=>{habitsData=habitsData.filter(x=>x.id!==h.id);writeArray(extraKeys.habit,habitsData);renderHabits()}));host.append(row)})
+ }
+ function renderReminders(){
+   const host=moneyEl('reminderList');if(!host)return;host.innerHTML='';const now=todayISO();const rows=remindersData.filter(r=>reminderFilter==='All'||(reminderFilter==='Upcoming'&&!r.done&&(!r.date||r.date>=now))||(reminderFilter==='Done'&&r.done)).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+   if(!rows.length){host.append(makeEmpty('Nothing to show here yet. Add a reminder when you need one ♡'));return}
+   rows.forEach(r=>{const row=document.createElement('div');row.className='simple-row reminder-row'+(r.done?' is-done':'');const check=document.createElement('input');check.type='checkbox';check.checked=!!r.done;check.setAttribute('aria-label','Mark reminder done');check.addEventListener('change',()=>{r.done=check.checked;writeArray(extraKeys.reminders,remindersData);renderReminders()});const details=document.createElement('div');details.className='simple-row-details';details.append(safeText('b','',r.title),safeText('small','simple-row-meta',[r.date,r.time].filter(Boolean).join(' · ')||'No date set'));row.append(check,details,simpleDeleteButton('Delete reminder',()=>{remindersData=remindersData.filter(x=>x.id!==r.id);writeArray(extraKeys.reminders,remindersData);renderReminders()}));host.append(row)})
+ }
+ function renderReports(){
+   const host=moneyEl('reportGrid');if(!host)return;host.innerHTML='';const doneTasks=tasksData.filter(t=>t.done).length,doneGoals=goalsData.filter(g=>g.done).length,habitChecks=habitsData.reduce((n,h)=>n+(h.doneDates||[]).length,0),income=moneyData.transactions.filter(t=>t.kind==='income').reduce((n,t)=>n+t.amount,0),expenses=moneyData.transactions.filter(t=>t.kind==='expense').reduce((n,t)=>n+t.amount,0);
+   const stats=[['Tasks completed',`${doneTasks} / ${tasksData.length}`],['Goals completed',`${doneGoals} / ${goalsData.length}`],['Habit check-ins',String(habitChecks)],['Journal entries',String(journalData.length)],['Money received',peso(income)],['Money spent',peso(expenses)],['Savings balance',peso(savingsData.reduce((n,x)=>n+Number(x.amount||0),0))],['Reminders done',String(remindersData.filter(r=>r.done).length)]];
+   stats.forEach(([label,value])=>{const card=document.createElement('article');card.className='report-tile';card.append(safeText('small','',label),safeText('strong','',value));host.append(card)});
+   moneyEl('reportSummary').textContent=`You have ${tasksData.length} task(s), ${goalsData.length} goal(s), ${journalData.length} journal entr${journalData.length===1?'y':'ies'}, and ${habitsData.length} habit(s) recorded. These totals update as you use the app.`;
+ }
+ function renderJournal(){const host=moneyEl('journalList');if(!host)return;host.innerHTML='';if(!journalData.length){host.append(makeEmpty('Your journal is waiting for your first entry. Tap + to write ♡'));return}journalData.slice().sort((a,b)=>b.createdAt-a.createdAt).forEach(entry=>{const card=document.createElement('article');card.className='journal-card';card.append(safeText('small','journal-date',entry.date),safeText('h2','',entry.title),safeText('p','',entry.body),simpleDeleteButton('Delete journal entry',()=>{journalData=journalData.filter(x=>x.id!==entry.id);writeArray(extraKeys.journal,journalData);renderJournal()}));host.append(card)})}
+ function renderSavings(){const host=moneyEl('savingsList');if(!host)return;host.innerHTML='';const total=savingsData.reduce((n,x)=>n+Number(x.amount||0),0);moneyEl('savingsPageTotal').textContent=peso(total);if(!savingsData.length){host.append(makeEmpty('Your savings activity will appear here ♡'));return}savingsData.slice().reverse().forEach(item=>{const row=document.createElement('div');row.className='simple-row';const positive=Number(item.amount)>=0;row.append(safeText('span','saving-symbol',positive?'＋':'−'),safeText('span','simple-row-title',item.note|| (positive?'Savings deposit':'Withdrawal')),safeText('small','simple-row-meta',item.date||''),safeText('strong',positive?'saving-positive':'saving-negative',(positive?'+':'−')+peso(Math.abs(Number(item.amount)))));host.append(row)})}
+ const bibleVerses=[
+   ['This is the day which the LORD hath made; we will rejoice and be glad in it.','Psalm 118:24'],
+   ['The LORD is my shepherd; I shall not want.','Psalm 23:1'],
+   ['I can do all things through Christ which strengtheneth me.','Philippians 4:13'],
+   ['Be still, and know that I am God.','Psalm 46:10'],
+   ['Let all your things be done with charity.','1 Corinthians 16:14'],
+   ['Trust in the LORD with all thine heart; and lean not unto thine own understanding.','Proverbs 3:5'],
+   ['The LORD is good to all: and his tender mercies are over all his works.','Psalm 145:9'],
+   ['Fear thou not; for I am with thee: be not dismayed; for I am thy God.','Isaiah 41:10']
+ ];
+ function renderBible(){const day=Math.floor(Date.now()/86400000);let index=day%bibleVerses.length;const saved=Number(sessionStorage.getItem('learningLifeBibleVerseIndex'));if(Number.isInteger(saved)&&saved>=0&&saved<bibleVerses.length&&sessionStorage.getItem('learningLifeBibleVerseDay')===String(day))index=saved;showBibleVerse(index)}
+ function showBibleVerse(index){moneyEl('dailyVerseText').textContent='“'+bibleVerses[index][0]+'”';moneyEl('dailyVerseReference').textContent=bibleVerses[index][1];sessionStorage.setItem('learningLifeBibleVerseIndex',String(index));sessionStorage.setItem('learningLifeBibleVerseDay',String(Math.floor(Date.now()/86400000)))}
+ function loadSettings(){moneyEl('settingsName').value=localStorage.getItem('learningLifeName')||'';moneyEl('themeSetting').value=localStorage.getItem('learningLifeTheme')||'light';moneyEl('textSizeSetting').value=localStorage.getItem('learningLifeTextSize')||'normal'}
+ function applyPreferences(){document.body.classList.toggle('night-mode',localStorage.getItem('learningLifeTheme')==='dark');document.body.classList.toggle('large-text',localStorage.getItem('learningLifeTextSize')==='large')}
+ applyPreferences();
+ moneyEl('addHabit').addEventListener('click',()=>{const title=prompt('What habit would you like to build?');if(!title||!title.trim())return;habitsData.push({id:Date.now(),title:title.trim(),doneDates:[]});writeArray(extraKeys.habit,habitsData);renderHabits()});
+ moneyEl('addReminder').addEventListener('click',()=>{const title=prompt('Reminder:');if(!title||!title.trim())return;const date=prompt('Date (YYYY-MM-DD), or leave blank:','')||'';const time=prompt('Time (e.g. 8:00 AM), or leave blank:','')||'';remindersData.push({id:Date.now(),title:title.trim(),date:date.trim(),time:time.trim(),done:false});writeArray(extraKeys.reminders,remindersData);renderReminders()});
+ document.querySelectorAll('[data-reminder-filter]').forEach(b=>b.addEventListener('click',()=>{reminderFilter=b.dataset.reminderFilter;document.querySelectorAll('[data-reminder-filter]').forEach(x=>x.classList.toggle('active',x===b));renderReminders()}));
+ moneyEl('addJournal').addEventListener('click',()=>{const title=prompt('Entry title:');if(!title||!title.trim())return;const body=prompt('Write about your day:');if(body===null)return;journalData.push({id:Date.now(),title:title.trim(),body:body.trim(),date:new Date().toLocaleDateString(),createdAt:Date.now()});writeArray(extraKeys.journal,journalData);renderJournal()});
+ moneyEl('saveSettings').addEventListener('click',()=>{const name=moneyEl('settingsName').value.trim();if(name){localStorage.setItem('learningLifeName',name);const hour=new Date().getHours(),greeting=hour<12?'Good morning':hour<18?'Good afternoon':'Good evening';moneyEl('greeting').innerHTML=`${greeting}, ${escapeHtml(name)}! <span>♡</span>`}localStorage.setItem('learningLifeTheme',moneyEl('themeSetting').value);localStorage.setItem('learningLifeTextSize',moneyEl('textSizeSetting').value);applyPreferences();moneyEl('settingsStatus').textContent='Settings saved ♡'});
+ moneyEl('newVerse').addEventListener('click',()=>{const current=Number(sessionStorage.getItem('learningLifeBibleVerseIndex')||0);showBibleVerse((current+1)%bibleVerses.length)});
+ function changeSavings(sign){const raw=prompt(sign>0?'Amount to save (₱):':'Amount to withdraw (₱):');if(raw===null)return;const amount=Number(raw);if(!(amount>0)){alert('Enter an amount greater than zero.');return}const current=savingsData.reduce((n,x)=>n+Number(x.amount||0),0);if(sign<0&&amount>current){alert('You cannot withdraw more than your recorded savings.');return}const note=prompt('Short description:','Savings')|| (sign>0?'Savings deposit':'Withdrawal');savingsData.push({id:Date.now(),amount:sign*amount,note:note.trim(),date:todayISO()});writeArray(extraKeys.savings,savingsData);renderSavings();moneyEl('savingsTotal').textContent=peso(savingsData.reduce((n,x)=>n+Number(x.amount||0),0))}
+ moneyEl('addSaving').addEventListener('click',()=>changeSavings(1));moneyEl('withdrawSaving').addEventListener('click',()=>changeSavings(-1));
+
  document.querySelectorAll('[data-note-filter]').forEach(b=>b.addEventListener('click',()=>{noteFilter=b.dataset.noteFilter;document.querySelectorAll('[data-note-filter]').forEach(x=>x.classList.toggle('active',x===b));renderNotes()}));
  document.querySelectorAll('[data-task-filter]').forEach(b=>b.addEventListener('click',()=>{taskFilter=b.dataset.taskFilter;document.querySelectorAll('[data-task-filter]').forEach(x=>x.classList.toggle('active',x===b));renderFullTasks()}));
  document.querySelectorAll('[data-open-page]').forEach(b=>b.addEventListener('click',()=>setPage(b.dataset.openPage)));
