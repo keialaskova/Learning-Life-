@@ -1,13 +1,13 @@
-const CACHE_NAME = "learning-life-pwa-v1";
+const CACHE_NAME = "learning-life-pwa-v2";
+
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
   "./manifest.webmanifest",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "./icons/icon-512-maskable.png"
+  "./assets/Icons/icon-192.png",
+  "./assets/Icons/icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {
