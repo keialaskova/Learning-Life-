@@ -240,7 +240,7 @@
    renderDebtTracker();
  }));
 
- function setPage(page){if(!['home','calendar','money','more','notes','goals','tasks','habit','reminders','reports','journal','settings','bible','savings','about','schedule','health'].includes(page))page='home';
+ function setPage(page){if(!['home','calendar','money','more','notes','goals','tasks','habit','reminders','reports','journal','settings','bible','savings','about','schedule'].includes(page))page='home';
    const ds=moneyEl('dashboardScreen'),ms=moneyEl('moneyScreen'),cs=moneyEl('calendarScreen');
    const calendar=page==='calendar',money=page==='money',home=page==='home';
    ds.classList.remove('hidden');
@@ -249,12 +249,11 @@
    if(homeContent)homeContent.classList.toggle('hidden',!home);
    ms.classList.toggle('hidden',!money);
    cs.classList.toggle('hidden',!calendar);
-   ['more','notes','goals','tasks','habit','reminders','reports','journal','settings','bible','savings','about','schedule','health'].forEach(k=>moneyEl(k+'Screen').classList.toggle('hidden',page!==k));
-   document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===page || (['notes','goals','tasks','habit','reminders','reports','journal','settings','bible','savings','about','schedule','health'].includes(page)&&b.dataset.page==='more')));
+   ['more','notes','goals','tasks','habit','reminders','reports','journal','settings','bible','savings','about','schedule'].forEach(k=>moneyEl(k+'Screen').classList.toggle('hidden',page!==k));
+   document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===page || (['notes','goals','tasks','habit','reminders','reports','journal','settings','bible','savings','about','schedule'].includes(page)&&b.dataset.page==='more')));
    if(money){showMoneyTab('overview');renderMoney()}
    if(calendar)renderCalendar();
    if(page==='schedule')renderSchedulePage();
-   if(page==='health')renderHealth();
    if(page==='notes')renderNotes();
    if(page==='goals')renderGoals();
    if(page==='tasks')renderFullTasks();
@@ -439,99 +438,5 @@
  moneyEl('transferForm').addEventListener('submit',e=>{e.preventDefault();const from=moneyEl('fromWallet').value,to=moneyEl('toWallet').value,amount=Number(moneyEl('transferAmount').value);if(from===to){alert('Choose two different wallets.');return}if(!(amount>0)){return}renderMoney();const source=walletById(from);if(!source||source.balance<amount){alert('This wallet does not have enough balance for that transfer.');return}moneyData.transactions.push({id:Date.now(),kind:'transfer',description:'Wallet transfer',amount,from,to,date:moneyEl('transferDate').value});saveMoney();closeModal('transferModal');renderMoney();showMoneyTab('transactions')});
  moneyEl('addWallet').addEventListener('click',()=>{const name=prompt('Wallet name (for example, Seabank):');if(!name||!name.trim())return;const clean=name.trim();if(moneyData.wallets.some(w=>w.name.toLowerCase()===clean.toLowerCase())){alert('That wallet already exists.');return}moneyData.wallets.push({id:'wallet-'+Date.now(),name:clean,icon:'👛',balance:0});saveMoney();renderMoney()});
  document.querySelectorAll('.filter-chip').forEach(b=>b.addEventListener('click',()=>{moneyFilter=b.dataset.filter;document.querySelectorAll('.filter-chip').forEach(x=>x.classList.toggle('active',x===b));renderMoney()}));
-
-
- // Health page: gentle personal routine logging. No weight or appearance tracking.
- const healthStoreKey='learningLifeHealthLogsV1';
- let healthLogs=[];
- try{const saved=JSON.parse(localStorage.getItem(healthStoreKey)||'[]');healthLogs=Array.isArray(saved)?saved:[]}catch{healthLogs=[]}
- let healthTab='today';
- const saveHealthLogs=()=>localStorage.setItem(healthStoreKey,JSON.stringify(healthLogs));
- const healthToday=()=>new Date().toISOString().slice(0,10);
- const healthEl=id=>document.getElementById(id);
- function healthSetTab(tab){
-   healthTab=tab;
-   document.querySelectorAll('[data-health-tab]').forEach(b=>b.classList.toggle('active',b.dataset.healthTab===tab));
-   ['today','history','reports'].forEach(k=>healthEl('health'+k[0].toUpperCase()+k.slice(1)+'Panel').classList.toggle('hidden',k!==tab));
-   if(tab==='history')renderHealthHistory();
-   if(tab==='reports')renderHealthReports();
- }
- function healthFormReset(){
-   healthEl('healthForm').reset();
-   healthEl('healthDate').value=healthToday();
-   healthEl('healthWater').value='0';
-   healthEl('healthDateLabel').textContent=new Date().toLocaleDateString('en-PH',{month:'short',day:'numeric'});
- }
- function renderHealth(){
-   if(!healthEl('healthForm'))return;
-   healthFormReset();
-   const current=healthLogs.find(x=>x.date===healthToday());
-   if(current)healthLoadRecord(current);
-   healthSetTab(healthTab);
- }
- function healthLoadRecord(r){
-   healthEl('healthDate').value=r.date||healthToday();
-   healthEl('healthWater').value=r.water??0;
-   healthEl('healthSleep').value=r.sleep??'';
-   healthEl('healthBreakfast').checked=!!r.breakfast;
-   healthEl('healthLunch').checked=!!r.lunch;
-   healthEl('healthDinner').checked=!!r.dinner;
-   healthEl('healthMovement').value=r.movement??'';
-   healthEl('healthMood').value=r.mood||'';
-   healthEl('healthNote').value=r.note||'';
-   healthEl('healthDateLabel').textContent=new Date((r.date||healthToday())+'T12:00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric'});
- }
- function renderHealthHistory(){
-   const host=healthEl('healthHistoryList');if(!host)return;host.innerHTML='';
-   const rows=[...healthLogs].sort((a,b)=>b.date.localeCompare(a.date));
-   healthEl('healthHistoryCount').textContent=rows.length+(rows.length===1?' record':' records');
-   if(!rows.length){host.append(makeEmpty('No check-ins yet. Your first small note can go here ♡'));return}
-   rows.forEach(r=>{
-     const card=document.createElement('article');card.className='health-history-card';
-     const head=document.createElement('div');head.className='health-history-head';
-     const date=document.createElement('b');date.textContent=new Date(r.date+'T12:00:00').toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
-     const edit=document.createElement('button');edit.type='button';edit.className='debt-small-button';edit.textContent='Edit';edit.addEventListener('click',()=>{healthSetTab('today');healthLoadRecord(r)});
-     head.append(date,edit);
-     const details=document.createElement('p');const meals=['breakfast','lunch','dinner'].filter(k=>r[k]).map(k=>k[0].toUpperCase()+k.slice(1));
-     const parts=[`💧 ${r.water??0} glasses`,r.sleep!==''&&r.sleep!=null?`🌙 ${r.sleep} hrs sleep`:null,meals.length?`🍽️ ${meals.join(', ')}`:null,Number(r.movement)>0?`🚶 ${r.movement} min movement`:null,r.mood?`🌷 ${r.mood}`:null].filter(Boolean);
-     details.textContent=parts.join(' · ')||'No details recorded';
-     card.append(head,details);
-     if(r.note){const note=document.createElement('small');note.textContent=r.note;card.append(note)}
-     const del=document.createElement('button');del.type='button';del.className='feature-delete';del.textContent='×';del.setAttribute('aria-label','Delete health record');del.addEventListener('click',()=>{if(!confirm('Delete this health record?'))return;healthLogs=healthLogs.filter(x=>x.id!==r.id);saveHealthLogs();renderHealthHistory()});card.append(del);
-     host.append(card);
-   });
- }
- function renderHealthReports(){
-   const now=new Date(),month=now.toISOString().slice(0,7),rows=healthLogs.filter(r=>(r.date||'').slice(0,7)===month);
-   healthEl('healthReportMonth').textContent=now.toLocaleDateString('en-PH',{month:'long',year:'numeric'});
-   healthEl('healthReportDays').textContent=rows.length;
-   const sleeps=rows.map(r=>Number(r.sleep)).filter(n=>Number.isFinite(n)&&n>0);
-   const waters=rows.map(r=>Number(r.water)).filter(n=>Number.isFinite(n));
-   const avg=(a,suffix)=>a.length?(a.reduce((s,n)=>s+n,0)/a.length).toFixed(1)+suffix:'—';
-   healthEl('healthReportSleep').textContent=avg(sleeps,' hrs');
-   healthEl('healthReportWater').textContent=avg(waters,' glasses');
-   healthEl('healthReportMeals').textContent=rows.reduce((s,r)=>s+['breakfast','lunch','dinner'].filter(k=>r[k]).length,0);
-   healthEl('healthReportMovement').textContent=rows.filter(r=>Number(r.movement)>0).length;
-   healthEl('healthReportMood').textContent=rows.filter(r=>!!r.mood).length;
- }
- document.querySelectorAll('[data-health-tab]').forEach(b=>b.addEventListener('click',()=>healthSetTab(b.dataset.healthTab)));
- healthEl('healthDate')?.addEventListener('change',()=>{
-   const d=healthEl('healthDate').value,existing=healthLogs.find(x=>x.date===d);
-   if(existing)healthLoadRecord(existing);
-   else{healthEl('healthForm').reset();healthEl('healthDate').value=d;healthEl('healthWater').value='0'}
-   healthEl('healthDateLabel').textContent=d?new Date(d+'T12:00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric'}):'';
- });
- healthEl('healthForm')?.addEventListener('submit',e=>{
-   e.preventDefault();
-   const date=healthEl('healthDate').value,water=Number(healthEl('healthWater').value||0),sleepRaw=healthEl('healthSleep').value,movementRaw=healthEl('healthMovement').value;
-   const sleep=sleepRaw===''?'':Number(sleepRaw),movement=movementRaw===''?'':Number(movementRaw);
-   if(!date||water<0||water>30||(sleep!==''&&(sleep<0||sleep>24))||(movement!==''&&(movement<0||movement>600)))return;
-   const record={id:'health-'+date,date,water,sleep,breakfast:healthEl('healthBreakfast').checked,lunch:healthEl('healthLunch').checked,dinner:healthEl('healthDinner').checked,movement,mood:healthEl('healthMood').value,note:healthEl('healthNote').value.trim()};
-   const index=healthLogs.findIndex(x=>x.date===date);
-   if(index>=0)healthLogs[index]=record;else healthLogs.push(record);
-   saveHealthLogs();healthEl('healthDateLabel').textContent='Saved ♡';
-   if(healthTab==='history')renderHealthHistory();
- });
- healthEl('healthClear')?.addEventListener('click',healthFormReset);
 
 })();

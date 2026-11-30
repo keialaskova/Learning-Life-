@@ -221,28 +221,3 @@ body.night-mode .feature-screen{background:linear-gradient(180deg,#354e65 0 178p
 .debt-category-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
 .debt-small-button{font-size:11px}
 @media(max-width:380px){.debt-overview{gap:5px}.debt-overview article{padding:9px 6px}.debt-overview small{font-size:9px}.debt-amounts{gap:4px}.debt-amounts b{font-size:10px}.debt-filter{padding:7px 10px;font-size:11px}}
-
-
-/* Health page */
-.health-tabs{margin-bottom:4px}
-.health-panel{position:relative;z-index:1;max-width:650px;margin:0 auto}
-.health-form{display:flex;flex-direction:column;gap:12px}
-.health-field{display:flex;flex-direction:column;gap:6px;color:#68483d;font-weight:750;font-size:14px}
-.health-field input,.health-field select,.health-field textarea{width:100%;border:1.5px solid #e4cbbd;border-radius:13px;background:#fff;color:#563b31;padding:11px 12px;font:inherit;min-width:0}
-.health-field-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.health-meals{border:1.5px solid #ead8cc;border-radius:16px;padding:10px 12px;display:flex;gap:12px;flex-wrap:wrap;background:#fff9f2}
-.health-meals legend{font-weight:800;color:#68483d;padding:0 5px}
-.health-meals label{display:flex;align-items:center;gap:6px;font-size:13px;color:#68483d}
-.health-meals input{width:18px;height:18px;accent-color:#e98289}
-.health-form-actions{display:flex;gap:9px;flex-wrap:wrap}.health-form-actions button{font:inherit;padding:11px 16px}
-.health-privacy-note{font-size:11px;color:#947d73;line-height:1.45;margin:2px 0 0}
-.health-history-list{display:flex;flex-direction:column;gap:10px}
-.health-history-card{position:relative;background:#fff9ed;border:1.5px solid #ead4c4;border-radius:18px;padding:13px 42px 13px 13px}
-.health-history-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.health-history-head b{font-size:13px;color:#50362c}
-.health-history-card p{font-size:12px;line-height:1.5;color:#755c50;margin:9px 0 4px}
-.health-history-card>small{font-size:11px;color:#947d73}
-.health-history-card .feature-delete{right:10px;top:50%;transform:translateY(-50%)}
-.health-report-grid{margin-top:12px}
-.health-bottom-sticker{display:block;width:min(42%,190px);max-height:110px;object-fit:contain;margin:18px auto 70px;pointer-events:none}
-@media(max-width:380px){.health-field-grid{grid-template-columns:1fr}.health-form-actions button{flex:1}.health-meals{gap:8px}}
