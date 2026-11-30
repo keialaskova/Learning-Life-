@@ -82,8 +82,165 @@
    if(!items.length){const empty=document.createElement('p');empty.className='money-hint';empty.textContent='No transactions yet. Add income or expenses to get started.';list.append(empty)}
    items.forEach(t=>{const row=document.createElement('div');row.className='money-transaction';const sym=document.createElement('span');sym.className='transaction-symbol';sym.textContent=t.kind==='income'?'⬆':t.kind==='expense'?'⬇':'⇄';const info=document.createElement('div');info.className='transaction-info';const title=document.createElement('b');title.textContent=t.description;const sub=document.createElement('small');sub.textContent=t.date+' · '+(t.kind==='transfer'?`${walletById(t.from)?.name||'Wallet'} → ${walletById(t.to)?.name||'Wallet'}`:(walletById(t.wallet)?.name||'Wallet'));info.append(title,sub);const value=document.createElement('strong');value.className='transaction-value '+(t.kind==='income'?'income':t.kind==='expense'?'expense':'');value.textContent=(t.kind==='income'?'+':t.kind==='expense'?'−':'')+peso(t.amount);row.append(sym,info,value);list.append(row)});
  }
- function showMoneyTab(tab){document.querySelectorAll('.money-tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));['overview','transactions','wallets'].forEach(k=>moneyEl('money-'+k).classList.toggle('hidden',k!==tab))}
- function setPage(page){if(!['home','calendar','money','more','notes','goals','tasks','habit','reminders','reports','journal','settings','bible','savings','about','schedule'].includes(page))page='home';
+ function showMoneyTab(tab){document.querySelectorAll('.money-tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));['overview','transactions','wallets','debts'].forEach(k=>moneyEl('money-'+k).classList.toggle('hidden',k!==tab));if(tab==='debts')renderDebtTracker()}
+
+ // Debt Tracker: separate from regular transactions, with outgoing/incoming payments linked to Money Tracker.
+ const debtStoreKey='learningLifeDebtTrackerV1';
+ const defaultDebtCategories=['Shopee','Credit Card','Loan'];
+ let debtData;
+ try{debtData=JSON.parse(localStorage.getItem(debtStoreKey)||'null')}catch{debtData=null}
+ if(!debtData||typeof debtData!=='object')debtData={categories:[...defaultDebtCategories],debts:[],payments:[],migratedLegacyKeys:[]};
+ if(!Array.isArray(debtData.categories))debtData.categories=[...defaultDebtCategories];
+ if(!Array.isArray(debtData.debts))debtData.debts=[];
+ if(!Array.isArray(debtData.payments))debtData.payments=[];
+ if(!Array.isArray(debtData.migratedLegacyKeys))debtData.migratedLegacyKeys=[];
+ const saveDebtData=()=>localStorage.setItem(debtStoreKey,JSON.stringify(debtData));
+ const debtMoney=n=>'₱'+Number(n||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
+ let debtView='owe',debtCategoryFilter='All';
+ const debtToday=()=>new Date().toISOString().slice(0,10);
+ const debtPaymentsFor=id=>debtData.payments.filter(p=>p.debtId===id);
+ const debtPaid=d=>debtPaymentsFor(d.id).reduce((s,p)=>s+Number(p.amount||0),0);
+ const debtBalance=d=>Math.max(0,Number(d.principal||0)-debtPaid(d));
+ const debtPaidMonths=d=>Math.min(Number(d.months||1),Math.floor((debtPaid(d)+0.000001)/Math.max(0.01,Number(d.monthlyPayment||1))));
+ function debtAddMonths(dateString,months){const d=new Date(dateString+'T12:00:00');const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+months);const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return d.toISOString().slice(0,10)}
+ function debtFormatDate(s){if(!s)return 'No due date';return new Date(s+'T12:00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'})}
+ function debtSafeText(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+ function debtNextDue(d){return debtAddMonths(d.firstDueDate,debtPaidMonths(d))}
+ function debtStatus(d){return debtBalance(d)<=0.009?'Paid':'Unpaid'}
+ // Read-only migration: old Shopee/Credit keys are copied, never deleted or modified.
+ (function migrateLegacyShopee(){
+   let changed=false;
+   for(let i=0;i<localStorage.length;i++){
+     const key=localStorage.key(i);
+     if(!key||debtData.migratedLegacyKeys.includes(key)||!/shopee.*credit|credit.*shopee/i.test(key))continue;
+     try{
+       const raw=JSON.parse(localStorage.getItem(key)||'null');
+       const rows=Array.isArray(raw)?raw:(Array.isArray(raw?.records)?raw.records:(Array.isArray(raw?.debts)?raw.debts:[]));
+       rows.forEach((r,n)=>{
+         const principal=Number(r.amount??r.totalAmount??r.principal??r.borrowedAmount??r.balance??0);
+         if(!(principal>0))return;
+         const name=String(r.name??r.title??r.description??'Shopee Credit');
+         const firstDue=String(r.firstDueDate??r.dueDate??r.nextDueDate??debtToday()).slice(0,10);
+         const months=Math.max(1,Math.min(12,Number(r.months??r.installments??r.installmentMonths??1)||1));
+         const monthly=Number(r.monthlyPayment??r.installmentAmount??r.monthlyDue??(principal/months));
+         if(debtData.debts.some(d=>d.legacySource===key&&String(d.legacyId??d.name)===String(r.id??name)))return;
+         debtData.debts.push({id:'legacy-'+key+'-'+(r.id??n),direction:'owe',category:'Shopee',name,principal,months,firstDueDate:firstDue,monthlyPayment:monthly>0?monthly:principal/months,legacySource:key,legacyId:r.id??name});
+       });
+       debtData.migratedLegacyKeys.push(key);changed=true;
+     }catch{}
+   }
+   if(changed)saveDebtData();
+ })();
+ function debtCategoryOptions(selectId,selected){
+   const el=moneyEl(selectId);if(!el)return;el.innerHTML='';
+   debtData.categories.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;el.append(o)});
+   if(selected&&debtData.categories.includes(selected))el.value=selected;
+ }
+ function renderDebtTracker(){
+   const content=moneyEl('debtContent');if(!content)return;
+   const owe=debtData.debts.filter(d=>d.direction==='owe').reduce((s,d)=>s+debtBalance(d),0);
+   const owed=debtData.debts.filter(d=>d.direction==='owed').reduce((s,d)=>s+debtBalance(d),0);
+   const month=debtToday().slice(0,7),monthTotal=debtData.payments.filter(p=>String(p.date||'').slice(0,7)===month).reduce((s,p)=>s+Number(p.amount||0),0);
+   moneyEl('debtOweTotal').textContent=debtMoney(owe);moneyEl('debtOwedTotal').textContent=debtMoney(owed);moneyEl('debtMonthTotal').textContent=debtMoney(monthTotal);
+   const titles={owe:['Money I Owe','Track what you need to repay'],owed:['Money Owed to Me','Track money others need to repay'],payments:['Payment History','Every recorded debt payment'],monthly:['Monthly Summary','Payments grouped by month']};
+   moneyEl('debtViewTitle').textContent=titles[debtView][0];moneyEl('debtViewSubtitle').textContent=titles[debtView][1];
+   const catBar=moneyEl('debtCategoryBar');catBar.innerHTML='';
+   const all=document.createElement('button');all.type='button';all.className='debt-category-chip'+(debtCategoryFilter==='All'?' active':'');all.textContent='All';all.addEventListener('click',()=>{debtCategoryFilter='All';renderDebtTracker()});catBar.append(all);
+   debtData.categories.forEach(c=>{const b=document.createElement('button');b.type='button';b.className='debt-category-chip'+(debtCategoryFilter===c?' active':'');b.textContent=c;b.addEventListener('click',()=>{debtCategoryFilter=c;renderDebtTracker()});catBar.append(b)});
+   content.innerHTML='';
+   moneyEl('addDebt').classList.toggle('hidden',debtView==='payments'||debtView==='monthly');
+   moneyEl('debtCategoryBar').classList.toggle('hidden',debtView==='payments'||debtView==='monthly');
+   moneyEl('debtCategoryTools')?.classList.toggle('hidden',debtView==='payments'||debtView==='monthly');
+   if(debtView==='owe'||debtView==='owed'){
+     const rows=debtData.debts.filter(d=>d.direction===debtView&&(debtCategoryFilter==='All'||d.category===debtCategoryFilter));
+     if(!rows.length){const p=document.createElement('p');p.className='money-hint';p.textContent=debtView==='owe'?'No debts added yet. Add your first debt ♡':'No money owed to you yet.';content.append(p)}
+     rows.sort((a,b)=>debtNextDue(a).localeCompare(debtNextDue(b))).forEach(d=>{
+       const card=document.createElement('article');card.className='debt-card';
+       const head=document.createElement('div');head.className='debt-card-head';
+       const name=document.createElement('div');const title=document.createElement('b');title.textContent=d.name;const meta=document.createElement('small');meta.textContent=d.category+' · '+d.months+' month plan';name.append(title,meta);
+       const status=document.createElement('span');status.className='debt-status '+(debtStatus(d)==='Paid'?'paid':'unpaid');status.textContent=debtStatus(d);head.append(name,status);
+       const amounts=document.createElement('div');amounts.className='debt-amounts';amounts.innerHTML='<span><small>Outstanding</small><b>'+debtMoney(debtBalance(d))+'</b></span><span><small>Monthly payment</small><b>'+debtMoney(d.monthlyPayment)+'</b></span><span><small>Paid months</small><b>'+debtPaidMonths(d)+' / '+d.months+'</b></span>';
+       const progress=document.createElement('div');progress.className='debt-progress';const fill=document.createElement('span');fill.style.width=Math.min(100,Number(d.principal)>0?debtPaid(d)/Number(d.principal)*100:0)+'%';progress.append(fill);
+       const due=document.createElement('p');due.className='debt-due';due.textContent=debtStatus(d)==='Paid'?'Fully paid ♡':'Next due: '+debtFormatDate(debtNextDue(d));
+       const actions=document.createElement('div');actions.className='debt-card-actions';
+       const pay=document.createElement('button');pay.type='button';pay.className='debt-pay-button';pay.textContent=debtView==='owe'?'Record payment':'Record received payment';pay.disabled=debtBalance(d)<=0.009;pay.addEventListener('click',()=>openDebtPayment(d));
+       const history=document.createElement('button');history.type='button';history.className='debt-history-button';history.textContent='History';history.addEventListener('click',()=>{debtView='payments';renderDebtTracker();renderDebtHistoryFor(d.id)});
+       actions.append(pay,history);card.append(head,amounts,progress,due,actions);content.append(card);
+     });
+   }else if(debtView==='payments'){renderDebtPayments(content)}
+   else{renderDebtMonthly(content)}
+ }
+ function renderDebtPayments(content){
+   const rows=[...debtData.payments].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+   if(!rows.length){const p=document.createElement('p');p.className='money-hint';p.textContent='No debt payments recorded yet.';content.append(p);return}
+   rows.forEach(pmt=>{const d=debtData.debts.find(d=>d.id===pmt.debtId);const row=document.createElement('article');row.className='debt-payment-row';const info=document.createElement('div');const title=document.createElement('b');title.textContent=d?.name||'Debt payment';const sub=document.createElement('small');sub.textContent=(pmt.date||'')+' · '+(d?.category||'Category')+' · '+(d?.direction==='owed'?'Received':'Paid');info.append(title,sub);const amt=document.createElement('strong');amt.textContent=debtMoney(pmt.amount);row.append(info,amt);content.append(row)});
+ }
+ function renderDebtHistoryFor(id){const content=moneyEl('debtContent');content.innerHTML='';const d=debtData.debts.find(x=>x.id===id);const back=document.createElement('button');back.type='button';back.className='debt-small-button';back.textContent='← Back to debts';back.addEventListener('click',()=>{debtView=d?.direction||'owe';renderDebtTracker()});content.append(back);debtData.payments.filter(p=>p.debtId===id).sort((a,b)=>b.date.localeCompare(a.date)).forEach(p=>{const row=document.createElement('article');row.className='debt-payment-row';row.innerHTML='<span>'+debtSafeText(p.date)+' · '+debtSafeText(p.note||'Payment')+'</span><strong>'+debtMoney(p.amount)+'</strong>';content.append(row)})}
+ function renderDebtMonthly(content){
+   const groups={};debtData.payments.forEach(p=>{const k=(p.date||'').slice(0,7)||'Undated';groups[k]=(groups[k]||0)+Number(p.amount||0)});
+   const keys=Object.keys(groups).sort().reverse();
+   if(!keys.length){const p=document.createElement('p');p.className='money-hint';p.textContent='No monthly payment history yet.';content.append(p);return}
+   keys.forEach(k=>{const row=document.createElement('article');row.className='debt-month-row';const label=document.createElement('b');label.textContent=k==='Undated'?k:new Date(k+'-01T12:00:00').toLocaleDateString('en-PH',{month:'long',year:'numeric'});const value=document.createElement('strong');value.textContent=debtMoney(groups[k]);row.append(label,value);content.append(row)});
+ }
+ function openDebtPayment(d){
+   moneyEl('debtPaymentId').value=d.id;moneyEl('debtPaymentAmount').value='';moneyEl('debtPaymentAmount').max=debtBalance(d).toFixed(2);
+   moneyEl('debtPaymentBalance').textContent='Outstanding balance: '+debtMoney(debtBalance(d));
+   moneyEl('debtPaymentDate').value=debtToday();debtCategoryOptions('debtPaymentWallet');
+   const wallet=moneyEl('debtPaymentWallet');wallet.innerHTML='';moneyData.wallets.forEach(w=>{const o=document.createElement('option');o.value=w.id;o.textContent=w.name;wallet.append(o)});
+   moneyEl('debtPaymentModal').classList.remove('hidden');
+ }
+ function closeDebtModal(){moneyEl('debtModal').classList.add('hidden')}
+ function closeDebtPaymentModal(){moneyEl('debtPaymentModal').classList.add('hidden')}
+ moneyEl('addDebt').addEventListener('click',()=>{
+   moneyEl('debtForm').reset();debtCategoryOptions('debtCategory');moneyEl('debtFirstDue').value=debtToday();
+   moneyEl('debtDirection').value=debtView==='owed'?'owed':'owe';
+   moneyEl('debtModal').classList.remove('hidden');
+ });
+ ['closeDebtModal','cancelDebt'].forEach(id=>moneyEl(id).addEventListener('click',closeDebtModal));
+ moneyEl('debtForm').addEventListener('submit',e=>{
+   e.preventDefault();
+   const principal=Number(moneyEl('debtPrincipal').value),months=Number(moneyEl('debtMonths').value),monthly=Number(moneyEl('debtMonthly').value);
+   if(!(principal>0&&monthly>0&&months>=1&&months<=12))return;
+   debtData.debts.push({id:'debt-'+Date.now(),direction:moneyEl('debtDirection').value,category:moneyEl('debtCategory').value,name:moneyEl('debtName').value.trim(),principal,months,firstDueDate:moneyEl('debtFirstDue').value,monthlyPayment:monthly,createdAt:Date.now()});
+   saveDebtData();closeDebtModal();renderDebtTracker();
+ });
+ moneyEl('debtPrincipal').addEventListener('input',()=>{
+   const amount=Number(moneyEl('debtPrincipal').value),months=Number(moneyEl('debtMonths').value||1);
+   if(amount>0)moneyEl('debtMonthly').value=(amount/months).toFixed(2);
+ });
+ moneyEl('debtMonths').addEventListener('change',()=>{
+   const amount=Number(moneyEl('debtPrincipal').value),months=Number(moneyEl('debtMonths').value||1);
+   if(amount>0)moneyEl('debtMonthly').value=(amount/months).toFixed(2);
+ });
+ moneyEl('debtPaymentForm').addEventListener('submit',e=>{
+   e.preventDefault();
+   const id=moneyEl('debtPaymentId').value,d=debtData.debts.find(x=>x.id===id);
+   const amount=Number(moneyEl('debtPaymentAmount').value),wallet=moneyEl('debtPaymentWallet').value,date=moneyEl('debtPaymentDate').value;
+   if(!d||!(amount>0)||amount>debtBalance(d)+0.009)return;
+   const payment={id:'debtpay-'+Date.now(),debtId:id,amount,date,wallet,note:moneyEl('debtPaymentNote').value.trim()};
+   debtData.payments.push(payment);
+   moneyData.transactions.push({id:Date.now()+1,kind:d.direction==='owe'?'expense':'income',description:(d.direction==='owe'?'Debt payment: ':'Debt repayment received: ')+d.name,amount,wallet,date,debtPaymentId:payment.id});
+   saveDebtData();saveMoney();closeDebtPaymentModal();renderDebtTracker();renderMoney();
+ });
+ ['closeDebtPaymentModal','cancelDebtPayment'].forEach(id=>moneyEl(id).addEventListener('click',closeDebtPaymentModal));
+ moneyEl('addDebtCategory').addEventListener('click',()=>{
+   const name=prompt('New debt category name:');if(!name||!name.trim())return;
+   const clean=name.trim();if(debtData.categories.some(c=>c.toLowerCase()===clean.toLowerCase())){alert('That category already exists.');return}
+   debtData.categories.push(clean);saveDebtData();renderDebtTracker();
+ });
+ moneyEl('manageDebtCategories').addEventListener('click',()=>{
+   const name=prompt('Enter the exact category name to delete. A category can only be deleted when it has no debts.\n\n'+debtData.categories.join(', '));if(!name)return;
+   if(debtData.debts.some(d=>d.category===name)){alert('This category still has debt records. Move or remove those records first.');return}
+   if(!debtData.categories.includes(name)){alert('Category not found.');return}
+   debtData.categories=debtData.categories.filter(c=>c!==name);saveDebtData();renderDebtTracker();
+ });
+ document.querySelectorAll('[data-debt-view]').forEach(b=>b.addEventListener('click',()=>{
+   debtView=b.dataset.debtView;debtCategoryFilter='All';
+   document.querySelectorAll('[data-debt-view]').forEach(x=>x.classList.toggle('active',x===b));
+   renderDebtTracker();
+ }));
+
+ function setPage(page){if(!['home','calendar','money','more','notes','goals','tasks','habit','reminders','reports','journal','settings','bible','savings','about','schedule','health'].includes(page))page='home';
    const ds=moneyEl('dashboardScreen'),ms=moneyEl('moneyScreen'),cs=moneyEl('calendarScreen');
    const calendar=page==='calendar',money=page==='money',home=page==='home';
    ds.classList.remove('hidden');
@@ -92,11 +249,12 @@
    if(homeContent)homeContent.classList.toggle('hidden',!home);
    ms.classList.toggle('hidden',!money);
    cs.classList.toggle('hidden',!calendar);
-   ['more','notes','goals','tasks','habit','reminders','reports','journal','settings','bible','savings','about','schedule'].forEach(k=>moneyEl(k+'Screen').classList.toggle('hidden',page!==k));
-   document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===page || (['notes','goals','tasks','habit','reminders','reports','journal','settings','bible','savings','about','schedule'].includes(page)&&b.dataset.page==='more')));
+   ['more','notes','goals','tasks','habit','reminders','reports','journal','settings','bible','savings','about','schedule','health'].forEach(k=>moneyEl(k+'Screen').classList.toggle('hidden',page!==k));
+   document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===page || (['notes','goals','tasks','habit','reminders','reports','journal','settings','bible','savings','about','schedule','health'].includes(page)&&b.dataset.page==='more')));
    if(money){showMoneyTab('overview');renderMoney()}
    if(calendar)renderCalendar();
    if(page==='schedule')renderSchedulePage();
+   if(page==='health')renderHealth();
    if(page==='notes')renderNotes();
    if(page==='goals')renderGoals();
    if(page==='tasks')renderFullTasks();
@@ -281,5 +439,99 @@
  moneyEl('transferForm').addEventListener('submit',e=>{e.preventDefault();const from=moneyEl('fromWallet').value,to=moneyEl('toWallet').value,amount=Number(moneyEl('transferAmount').value);if(from===to){alert('Choose two different wallets.');return}if(!(amount>0)){return}renderMoney();const source=walletById(from);if(!source||source.balance<amount){alert('This wallet does not have enough balance for that transfer.');return}moneyData.transactions.push({id:Date.now(),kind:'transfer',description:'Wallet transfer',amount,from,to,date:moneyEl('transferDate').value});saveMoney();closeModal('transferModal');renderMoney();showMoneyTab('transactions')});
  moneyEl('addWallet').addEventListener('click',()=>{const name=prompt('Wallet name (for example, Seabank):');if(!name||!name.trim())return;const clean=name.trim();if(moneyData.wallets.some(w=>w.name.toLowerCase()===clean.toLowerCase())){alert('That wallet already exists.');return}moneyData.wallets.push({id:'wallet-'+Date.now(),name:clean,icon:'👛',balance:0});saveMoney();renderMoney()});
  document.querySelectorAll('.filter-chip').forEach(b=>b.addEventListener('click',()=>{moneyFilter=b.dataset.filter;document.querySelectorAll('.filter-chip').forEach(x=>x.classList.toggle('active',x===b));renderMoney()}));
+
+
+ // Health page: gentle personal routine logging. No weight or appearance tracking.
+ const healthStoreKey='learningLifeHealthLogsV1';
+ let healthLogs=[];
+ try{const saved=JSON.parse(localStorage.getItem(healthStoreKey)||'[]');healthLogs=Array.isArray(saved)?saved:[]}catch{healthLogs=[]}
+ let healthTab='today';
+ const saveHealthLogs=()=>localStorage.setItem(healthStoreKey,JSON.stringify(healthLogs));
+ const healthToday=()=>new Date().toISOString().slice(0,10);
+ const healthEl=id=>document.getElementById(id);
+ function healthSetTab(tab){
+   healthTab=tab;
+   document.querySelectorAll('[data-health-tab]').forEach(b=>b.classList.toggle('active',b.dataset.healthTab===tab));
+   ['today','history','reports'].forEach(k=>healthEl('health'+k[0].toUpperCase()+k.slice(1)+'Panel').classList.toggle('hidden',k!==tab));
+   if(tab==='history')renderHealthHistory();
+   if(tab==='reports')renderHealthReports();
+ }
+ function healthFormReset(){
+   healthEl('healthForm').reset();
+   healthEl('healthDate').value=healthToday();
+   healthEl('healthWater').value='0';
+   healthEl('healthDateLabel').textContent=new Date().toLocaleDateString('en-PH',{month:'short',day:'numeric'});
+ }
+ function renderHealth(){
+   if(!healthEl('healthForm'))return;
+   healthFormReset();
+   const current=healthLogs.find(x=>x.date===healthToday());
+   if(current)healthLoadRecord(current);
+   healthSetTab(healthTab);
+ }
+ function healthLoadRecord(r){
+   healthEl('healthDate').value=r.date||healthToday();
+   healthEl('healthWater').value=r.water??0;
+   healthEl('healthSleep').value=r.sleep??'';
+   healthEl('healthBreakfast').checked=!!r.breakfast;
+   healthEl('healthLunch').checked=!!r.lunch;
+   healthEl('healthDinner').checked=!!r.dinner;
+   healthEl('healthMovement').value=r.movement??'';
+   healthEl('healthMood').value=r.mood||'';
+   healthEl('healthNote').value=r.note||'';
+   healthEl('healthDateLabel').textContent=new Date((r.date||healthToday())+'T12:00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric'});
+ }
+ function renderHealthHistory(){
+   const host=healthEl('healthHistoryList');if(!host)return;host.innerHTML='';
+   const rows=[...healthLogs].sort((a,b)=>b.date.localeCompare(a.date));
+   healthEl('healthHistoryCount').textContent=rows.length+(rows.length===1?' record':' records');
+   if(!rows.length){host.append(makeEmpty('No check-ins yet. Your first small note can go here ♡'));return}
+   rows.forEach(r=>{
+     const card=document.createElement('article');card.className='health-history-card';
+     const head=document.createElement('div');head.className='health-history-head';
+     const date=document.createElement('b');date.textContent=new Date(r.date+'T12:00:00').toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+     const edit=document.createElement('button');edit.type='button';edit.className='debt-small-button';edit.textContent='Edit';edit.addEventListener('click',()=>{healthSetTab('today');healthLoadRecord(r)});
+     head.append(date,edit);
+     const details=document.createElement('p');const meals=['breakfast','lunch','dinner'].filter(k=>r[k]).map(k=>k[0].toUpperCase()+k.slice(1));
+     const parts=[`💧 ${r.water??0} glasses`,r.sleep!==''&&r.sleep!=null?`🌙 ${r.sleep} hrs sleep`:null,meals.length?`🍽️ ${meals.join(', ')}`:null,Number(r.movement)>0?`🚶 ${r.movement} min movement`:null,r.mood?`🌷 ${r.mood}`:null].filter(Boolean);
+     details.textContent=parts.join(' · ')||'No details recorded';
+     card.append(head,details);
+     if(r.note){const note=document.createElement('small');note.textContent=r.note;card.append(note)}
+     const del=document.createElement('button');del.type='button';del.className='feature-delete';del.textContent='×';del.setAttribute('aria-label','Delete health record');del.addEventListener('click',()=>{if(!confirm('Delete this health record?'))return;healthLogs=healthLogs.filter(x=>x.id!==r.id);saveHealthLogs();renderHealthHistory()});card.append(del);
+     host.append(card);
+   });
+ }
+ function renderHealthReports(){
+   const now=new Date(),month=now.toISOString().slice(0,7),rows=healthLogs.filter(r=>(r.date||'').slice(0,7)===month);
+   healthEl('healthReportMonth').textContent=now.toLocaleDateString('en-PH',{month:'long',year:'numeric'});
+   healthEl('healthReportDays').textContent=rows.length;
+   const sleeps=rows.map(r=>Number(r.sleep)).filter(n=>Number.isFinite(n)&&n>0);
+   const waters=rows.map(r=>Number(r.water)).filter(n=>Number.isFinite(n));
+   const avg=(a,suffix)=>a.length?(a.reduce((s,n)=>s+n,0)/a.length).toFixed(1)+suffix:'—';
+   healthEl('healthReportSleep').textContent=avg(sleeps,' hrs');
+   healthEl('healthReportWater').textContent=avg(waters,' glasses');
+   healthEl('healthReportMeals').textContent=rows.reduce((s,r)=>s+['breakfast','lunch','dinner'].filter(k=>r[k]).length,0);
+   healthEl('healthReportMovement').textContent=rows.filter(r=>Number(r.movement)>0).length;
+   healthEl('healthReportMood').textContent=rows.filter(r=>!!r.mood).length;
+ }
+ document.querySelectorAll('[data-health-tab]').forEach(b=>b.addEventListener('click',()=>healthSetTab(b.dataset.healthTab)));
+ healthEl('healthDate')?.addEventListener('change',()=>{
+   const d=healthEl('healthDate').value,existing=healthLogs.find(x=>x.date===d);
+   if(existing)healthLoadRecord(existing);
+   else{healthEl('healthForm').reset();healthEl('healthDate').value=d;healthEl('healthWater').value='0'}
+   healthEl('healthDateLabel').textContent=d?new Date(d+'T12:00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric'}):'';
+ });
+ healthEl('healthForm')?.addEventListener('submit',e=>{
+   e.preventDefault();
+   const date=healthEl('healthDate').value,water=Number(healthEl('healthWater').value||0),sleepRaw=healthEl('healthSleep').value,movementRaw=healthEl('healthMovement').value;
+   const sleep=sleepRaw===''?'':Number(sleepRaw),movement=movementRaw===''?'':Number(movementRaw);
+   if(!date||water<0||water>30||(sleep!==''&&(sleep<0||sleep>24))||(movement!==''&&(movement<0||movement>600)))return;
+   const record={id:'health-'+date,date,water,sleep,breakfast:healthEl('healthBreakfast').checked,lunch:healthEl('healthLunch').checked,dinner:healthEl('healthDinner').checked,movement,mood:healthEl('healthMood').value,note:healthEl('healthNote').value.trim()};
+   const index=healthLogs.findIndex(x=>x.date===date);
+   if(index>=0)healthLogs[index]=record;else healthLogs.push(record);
+   saveHealthLogs();healthEl('healthDateLabel').textContent='Saved ♡';
+   if(healthTab==='history')renderHealthHistory();
+ });
+ healthEl('healthClear')?.addEventListener('click',healthFormReset);
 
 })();
