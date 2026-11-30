@@ -82,7 +82,7 @@
    if(!items.length){const empty=document.createElement('p');empty.className='money-hint';empty.textContent='No transactions yet. Add income or expenses to get started.';list.append(empty)}
    items.forEach(t=>{const row=document.createElement('div');row.className='money-transaction';const sym=document.createElement('span');sym.className='transaction-symbol';sym.textContent=t.kind==='income'?'⬆':t.kind==='expense'?'⬇':'⇄';const info=document.createElement('div');info.className='transaction-info';const title=document.createElement('b');title.textContent=t.description;const sub=document.createElement('small');sub.textContent=t.date+' · '+(t.kind==='transfer'?`${walletById(t.from)?.name||'Wallet'} → ${walletById(t.to)?.name||'Wallet'}`:(walletById(t.wallet)?.name||'Wallet'));info.append(title,sub);const value=document.createElement('strong');value.className='transaction-value '+(t.kind==='income'?'income':t.kind==='expense'?'expense':'');value.textContent=(t.kind==='income'?'+':t.kind==='expense'?'−':'')+peso(t.amount);row.append(sym,info,value);list.append(row)});
  }
- function showMoneyTab(tab){document.querySelectorAll('.money-tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));['overview','transactions','wallets','debts'].forEach(k=>moneyEl('money-'+k).classList.toggle('hidden',k!==tab));if(tab==='debts')renderDebtTracker()}
+ function showMoneyTab(tab){document.querySelectorAll('.money-tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));['overview','transactions','wallets'].forEach(k=>moneyEl('money-'+k).classList.toggle('hidden',k!==tab))}
 
  // Debt Tracker: separate from regular transactions, with outgoing/incoming payments linked to Money Tracker.
  const debtStoreKey='learningLifeDebtTrackerV1';
@@ -240,7 +240,7 @@
    renderDebtTracker();
  }));
 
- function setPage(page){if(!['home','calendar','money','more','notes','goals','tasks','habit','reminders','reports','journal','settings','bible','savings','about','schedule','health'].includes(page))page='home';
+ function setPage(page){if(!['home','calendar','money','more','notes','goals','tasks','habit','reminders','reports','journal','settings','bible','savings','about','schedule','health','debtTracker'].includes(page))page='home';
    const ds=moneyEl('dashboardScreen'),ms=moneyEl('moneyScreen'),cs=moneyEl('calendarScreen');
    const calendar=page==='calendar',money=page==='money',home=page==='home';
    ds.classList.remove('hidden');
@@ -249,12 +249,13 @@
    if(homeContent)homeContent.classList.toggle('hidden',!home);
    ms.classList.toggle('hidden',!money);
    cs.classList.toggle('hidden',!calendar);
-   ['more','notes','goals','tasks','habit','reminders','reports','journal','settings','bible','savings','about','schedule','health'].forEach(k=>moneyEl(k+'Screen').classList.toggle('hidden',page!==k));
-   document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===page || (['notes','goals','tasks','habit','reminders','reports','journal','settings','bible','savings','about','schedule','health'].includes(page)&&b.dataset.page==='more')));
+   ['more','notes','goals','tasks','habit','reminders','reports','journal','settings','bible','savings','about','schedule','health','debtTracker'].forEach(k=>moneyEl(k+'Screen').classList.toggle('hidden',page!==k));
+   document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===page || (['notes','goals','tasks','habit','reminders','reports','journal','settings','bible','savings','about','schedule','health','debtTracker'].includes(page)&&b.dataset.page==='more')));
    if(money){showMoneyTab('overview');renderMoney()}
    if(calendar)renderCalendar();
    if(page==='schedule')renderSchedulePage();
    if(page==='health')renderHealth();
+   if(page==='debtTracker')renderDebtTracker();
    if(page==='notes')renderNotes();
    if(page==='goals')renderGoals();
    if(page==='tasks')renderFullTasks();
