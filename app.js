@@ -601,14 +601,23 @@
    if (event.detail?.appId !== 'working-life') return;
    const keys = new Set(event.detail.keys || []);
    const readObject = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } };
+   if (keys.has('learningLifeName')) {
+     const accountName = (localStorage.getItem('learningLifeName') || '').trim();
+     if (accountName) {
+       if (dashboard.classList.contains('hidden')) openDashboard(accountName);
+       else $('greeting').innerHTML = `${(new Date().getHours()<12?'Good morning':new Date().getHours()<18?'Good afternoon':'Good evening')}, ${escapeHtml(accountName)}! <span>♡</span>`;
+     }
+   }
    if (keys.has(moneyKey)) {
      const incoming = readObject(moneyKey);
-     if (incoming && typeof incoming === 'object') moneyData = { ...incoming, transactions: Array.isArray(moneyData.transactions) ? moneyData.transactions : [] };
+     moneyData = incoming && typeof incoming === 'object'
+       ? { ...incoming, transactions: Array.isArray(moneyData.transactions) ? moneyData.transactions : [] }
+       : { wallets: defaultWallets.map(w => ({...w})), transactions: Array.isArray(moneyData.transactions) ? moneyData.transactions : [] };
      renderMoney();
    }
    if (keys.has(debtStoreKey)) {
      const incoming = readObject(debtStoreKey);
-     if (incoming && typeof incoming === 'object') debtData = { ...debtData, ...incoming };
+     debtData = incoming && typeof incoming === 'object' ? { ...debtData, ...incoming } : { categories: [...defaultDebtCategories], debts: [], payments: [], migratedLegacyKeys: [] };
      renderDebtTracker();
    }
    if (keys.has(featureStore.notes)) notesData = loadFeature('notes');
@@ -620,11 +629,11 @@
    if (keys.has(extraKeys.savings)) savingsData = readArray(extraKeys.savings);
    if (keys.has(calendarStoreKey)) {
      const incoming = readObject(calendarStoreKey);
-     if (Array.isArray(incoming)) calendarEvents = incoming;
+     calendarEvents = Array.isArray(incoming) ? incoming : [];
    }
    if (keys.has(healthStoreKey)) {
      const incoming = readObject(healthStoreKey);
-     if (Array.isArray(incoming)) healthLogs = incoming;
+     healthLogs = Array.isArray(incoming) ? incoming : [];
    }
    renderHomeOverview();
    renderCalendar();
@@ -636,6 +645,6 @@
  });
 
  window.moneySyncAdapter={app:'working-life'
-,getTransactions(){return moneyData.transactions.map(t=>({id:String(t.id),kind:t.kind,description:t.description||'',amount:Number(t.amount||0),wallet:walletById(t.wallet)?.name||'Cash',from:walletById(t.from)?.name||'',to:walletById(t.to)?.name||'',date:t.date||new Date().toISOString().slice(0,10),originApp:t.syncOriginApp||'working-life',originId:t.syncOriginId||String(t.id)}));},applyRemote(rows){let changed=false;for(const r of rows){if(r.origin_app==='working-life')continue;const exists=moneyData.transactions.some(t=>t.syncOriginApp===r.origin_app&&String(t.syncOriginId)===String(r.origin_transaction_id));if(exists)continue;const findOrAddWallet=name=>{const clean=name||'Cash';let w=moneyData.wallets.find(x=>x.name.toLowerCase()===clean.toLowerCase());if(!w){w={id:'sync-wallet-'+clean.toLowerCase().replace(/[^a-z0-9]+/g,'-'),name:clean,icon:'👛',balance:0};moneyData.wallets.push(w);}return w.id;};const kind=r.kind==='income'?'income':r.kind==='expense'?'expense':'transfer';moneyData.transactions.push({id:'sync-'+r.origin_app+'-'+r.origin_transaction_id,kind,description:r.description||'Synced transaction',amount:Number(r.amount),wallet:findOrAddWallet(r.wallet),from:findOrAddWallet(r.from_wallet),to:findOrAddWallet(r.to_wallet),date:r.transaction_date||new Date().toISOString().slice(0,10),syncOriginApp:r.origin_app,syncOriginId:String(r.origin_transaction_id)});changed=true;}if(changed){localStorage.setItem(moneyKey,JSON.stringify(moneyData));renderMoney();}}};
+,getTransactions(){return moneyData.transactions.map(t=>({id:String(t.id),kind:t.kind,description:t.description||'',amount:Number(t.amount||0),wallet:walletById(t.wallet)?.name||'Cash',from:walletById(t.from)?.name||'',to:walletById(t.to)?.name||'',date:t.date||new Date().toISOString().slice(0,10),originApp:t.syncOriginApp||'working-life',originId:t.syncOriginId||String(t.id),isSyncedCopy:!!t.syncOriginApp}));},applyRemote(rows){let changed=false;for(const r of rows){const originId=String(r.origin_transaction_id);const exists=moneyData.transactions.some(t=>(t.syncOriginApp===r.origin_app&&String(t.syncOriginId)===originId)||(r.origin_app==='working-life'&&!t.syncOriginApp&&String(t.id)===originId));if(exists)continue;const findOrAddWallet=name=>{const clean=name||'Cash';let w=moneyData.wallets.find(x=>x.name.toLowerCase()===clean.toLowerCase());if(!w){w={id:'sync-wallet-'+clean.toLowerCase().replace(/[^a-z0-9]+/g,'-'),name:clean,icon:'👛',balance:0};moneyData.wallets.push(w);}return w.id;};const kind=r.kind==='income'?'income':r.kind==='expense'?'expense':'transfer';moneyData.transactions.push({id:'sync-'+r.origin_app+'-'+r.origin_transaction_id,kind,description:r.description||'Synced transaction',amount:Number(r.amount),wallet:findOrAddWallet(r.wallet),from:findOrAddWallet(r.from_wallet),to:findOrAddWallet(r.to_wallet),date:r.transaction_date||new Date().toISOString().slice(0,10),syncOriginApp:r.origin_app,syncOriginId:String(r.origin_transaction_id)});changed=true;}if(changed){localStorage.setItem(moneyKey,JSON.stringify(moneyData));renderMoney();}}};
 
 })();

@@ -48,7 +48,7 @@
     <section id="sharedAuthCard" role="dialog" aria-modal="true" aria-label="Shared account">
       <button id="sharedAuthClose" type="button" aria-label="Close">×</button>
       <h2>Working Life + LifeLog</h2>
-      <p>Use the same account in both apps. Your existing local records are not changed by signing in.</p>
+      <p>Use the same account in both apps. Signing in loads that account's cloud records. Guest records on this device are cleared and are not uploaded.</p>
       <label for="sharedAuthEmail">Email</label>
       <input id="sharedAuthEmail" type="email" autocomplete="email" placeholder="you@example.com">
       <label for="sharedAuthPassword">Password</label>
