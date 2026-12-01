@@ -41,10 +41,12 @@
  function escapeHtml(value) { return value.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
  function updateDateTime() {
    const now = new Date();
-   $('todayDate').textContent = new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'}).format(now);
+   $('todayDate').textContent = new Intl.DateTimeFormat('en-PH',{weekday:'short',month:'short',day:'numeric',year:'numeric',timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone}).format(now);
    $('clock').textContent = new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit'}).format(now);
  }
  setInterval(updateDateTime,30000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateDateTime()});
+ window.addEventListener('focus',updateDateTime);
  const checks = [...document.querySelectorAll('.task-check')];
  function updateCount() { $('taskCount').textContent = checks.filter(c => c.checked).length + '/' + checks.length; }
  checks.forEach(c => c.addEventListener('change',updateCount)); updateCount();
