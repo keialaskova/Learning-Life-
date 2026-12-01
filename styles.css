@@ -265,39 +265,31 @@ body.night-mode .feature-screen{background:linear-gradient(180deg,#354e65 0 178p
 .top-banner .starfish,.top-banner .beach-plants{z-index:1;pointer-events:none}
 .top-banner .brand-row{z-index:2}
 
-/* Responsive expansion: preserve phone layout, use tablet/desktop width when space permits. */
-@media (min-width: 700px) {
-  .app-frame {
-    width: min(100%, 1040px);
-    max-width: 1040px;
-  }
-  .screen {
-    min-height: 100dvh;
-  }
-  .dashboard-screen {
-    padding-left: clamp(22px, 4vw, 56px);
-    padding-right: clamp(22px, 4vw, 56px);
-  }
-  .top-banner {
-    padding-left: clamp(22px, 4vw, 56px);
-    padding-right: clamp(22px, 4vw, 56px);
-  }
-  .dashboard-screen > * {
-    max-width: 100%;
-  }
-}
-@media (min-width: 1100px) {
+/* Tablet/desktop refinement: remove oversized banner and balance the expanded dashboard. */
+@media (min-width: 600px) {
+  body { padding: 0; }
   .app-frame {
     width: min(100%, 1180px);
     max-width: 1180px;
-  }
-  .dashboard-screen {
-    padding-left: clamp(48px, 6vw, 88px);
-    padding-right: clamp(48px, 6vw, 88px);
-  }
-}
-@media (min-width: 700px) and (orientation: landscape) {
-  .app-frame {
     min-height: 100dvh;
+    border-radius: 0;
+  }
+  .screen { min-height: 100dvh; }
+  .top-banner {
+    height: clamp(210px, 30vh, 310px);
+    min-height: 210px;
+  }
+  .dashboard {
+    padding-left: clamp(24px, 4vw, 64px);
+    padding-right: clamp(24px, 4vw, 64px);
+    padding-top: 14px;
+  }
+  .dashboard-screen { padding-bottom: 92px; }
+}
+@media (min-width: 1100px) {
+  .top-banner { height: 290px; }
+  .dashboard {
+    padding-left: 72px;
+    padding-right: 72px;
   }
 }
