@@ -1,6 +1,6 @@
 /* Working Life service worker: same-origin cache with safe network-first navigation. */
-const CACHE_NAME = "learning-life-recovery-v3-shell";
-const APP_SHELL = ["./", "./index.html", "./styles.css", "./app.js", "./supabase-auth.js", "./supabase-auth.css", "./manifest.webmanifest"];
+const CACHE_NAME = "learning-life-shared-money-v5-media-shell";
+const APP_SHELL = ["./", "./index.html", "./styles.css", "./app.js", "./supabase-auth.js", "./supabase-auth.css", "./shared-money-sync.js", "./manifest.webmanifest"];
 self.addEventListener("install", event => event.waitUntil((async () => {
   const cache = await caches.open(CACHE_NAME);
   await cache.addAll(APP_SHELL);

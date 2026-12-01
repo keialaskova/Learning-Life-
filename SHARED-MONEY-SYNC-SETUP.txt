@@ -1,0 +1,33 @@
+SHARED MONEY SYNC — SETUP
+
+This update adds shared income, expense, and wallet-transfer synchronization between LifeLog and Working Life using the same signed-in Supabase account.
+
+IMPORTANT: Sync will not start until the SQL setup is completed in Supabase.
+
+1. Open the Supabase project used by both apps.
+2. Open SQL Editor, create a new query, paste the contents of SUPABASE-SHARED-MONEY.sql, and run it.
+3. In GitHub, update the LifeLog repository with all files from the LifeLog ZIP at the repository root.
+4. Update the Working Life repository with all files from the Working Life ZIP at the repository root.
+5. Open each app, sign in using the SAME email/account.
+6. Add a test income in LifeLog. After sync, it should appear in Working Life Money > Transactions. Test with a small amount first.
+
+WHAT THIS VERSION SYNCS
+- Income and expenses
+- Wallet transfers (kept as transfers, not counted as income)
+- Wallet names, descriptions, amounts, and dates
+- Existing local transactions are preserved and are included on the first signed-in sync.
+- Realtime inserts/updates from the other app are received while the app is open.
+
+IMPORTANT LIMITATIONS
+- Deleting a transaction in one app does not yet delete it from the other app or Supabase.
+- This version does not merge wallet opening balances or the separate Savings feature.
+- Existing transactions from both apps are treated as separate records. If the same real-world transaction was manually entered in both apps before sync, both entries may appear; remove/adjust duplicates manually after checking.
+- Sync requires internet and a signed-in account. Local app use remains available offline.
+- No app data is reset or deleted by this update.
+
+SECURITY
+- The SQL enables Row Level Security and restricts each account to its own rows.
+- The apps use the Supabase publishable key already present in their config. Never put a service-role key in browser code.
+
+VALIDATION
+- JavaScript syntax checks are included in the build process. Real device and live Supabase tests still need to be performed after the SQL and GitHub uploads.

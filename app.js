@@ -30,7 +30,13 @@
    const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
    $('greeting').innerHTML = `${greeting}, ${escapeHtml(name)}! <span>♡</span>`;
    updateDateTime();
-   const cooking = $('welcomeVideo'); cooking.muted = true; cooking.play().catch(() => {});
+   const cooking = $('welcomeVideo');
+   if (cooking) { cooking.muted = true; cooking.defaultMuted = true; cooking.playsInline = true;
+     const tryPlay = () => { if (document.visibilityState === 'visible') cooking.play().catch(() => {}); };
+     cooking.addEventListener('loadeddata', tryPlay); cooking.addEventListener('canplay', tryPlay);
+     document.addEventListener('visibilitychange', tryPlay);
+     setTimeout(tryPlay, 250); setTimeout(tryPlay, 1200); tryPlay();
+   }
  }
  function escapeHtml(value) { return value.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
  function updateDateTime() {
@@ -220,7 +226,7 @@
    const payment={id:'debtpay-'+Date.now(),debtId:id,amount,date,wallet,note:moneyEl('debtPaymentNote').value.trim()};
    debtData.payments.push(payment);
    moneyData.transactions.push({id:Date.now()+1,kind:d.direction==='owe'?'expense':'income',description:(d.direction==='owe'?'Debt payment: ':'Debt repayment received: ')+d.name,amount,wallet,date,debtPaymentId:payment.id});
-   saveDebtData();saveMoney();closeDebtPaymentModal();renderDebtTracker();renderMoney();
+   saveDebtData();saveMoney();window.dispatchEvent(new CustomEvent('local-money-changed'));closeDebtPaymentModal();renderDebtTracker();renderMoney();
  });
  ['closeDebtPaymentModal','cancelDebtPayment'].forEach(id=>moneyEl(id).addEventListener('click',closeDebtPaymentModal));
  moneyEl('addDebtCategory').addEventListener('click',()=>{
@@ -434,10 +440,10 @@
  moneyEl('openExpense').addEventListener('click',()=>openTransaction('expense'));
  function closeModal(id){moneyEl(id).classList.add('hidden')}
  ['closeMoneyModal','cancelMoney'].forEach(id=>moneyEl(id).addEventListener('click',()=>closeModal('moneyModal')));
- moneyEl('moneyForm').addEventListener('submit',e=>{e.preventDefault();const amount=Number(moneyEl('moneyAmount').value);if(!(amount>0))return;moneyData.transactions.push({id:Date.now(),kind:moneyType,description:moneyEl('moneyDescription').value.trim(),amount,wallet:moneyEl('moneyWallet').value,date:moneyEl('moneyDate').value});saveMoney();closeModal('moneyModal');renderMoney();showMoneyTab('transactions')});
+ moneyEl('moneyForm').addEventListener('submit',e=>{e.preventDefault();const amount=Number(moneyEl('moneyAmount').value);if(!(amount>0))return;moneyData.transactions.push({id:Date.now(),kind:moneyType,description:moneyEl('moneyDescription').value.trim(),amount,wallet:moneyEl('moneyWallet').value,date:moneyEl('moneyDate').value});saveMoney();window.dispatchEvent(new CustomEvent('local-money-changed'));closeModal('moneyModal');renderMoney();showMoneyTab('transactions')});
  moneyEl('openTransfer').addEventListener('click',()=>{moneyEl('transferDate').value=new Date().toISOString().slice(0,10);fillWalletSelect('fromWallet');fillWalletSelect('toWallet',moneyData.wallets[1]?.id);moneyEl('transferModal').classList.remove('hidden')});
  ['closeTransferModal','cancelTransfer'].forEach(id=>moneyEl(id).addEventListener('click',()=>closeModal('transferModal')));
- moneyEl('transferForm').addEventListener('submit',e=>{e.preventDefault();const from=moneyEl('fromWallet').value,to=moneyEl('toWallet').value,amount=Number(moneyEl('transferAmount').value);if(from===to){alert('Choose two different wallets.');return}if(!(amount>0)){return}renderMoney();const source=walletById(from);if(!source||source.balance<amount){alert('This wallet does not have enough balance for that transfer.');return}moneyData.transactions.push({id:Date.now(),kind:'transfer',description:'Wallet transfer',amount,from,to,date:moneyEl('transferDate').value});saveMoney();closeModal('transferModal');renderMoney();showMoneyTab('transactions')});
+ moneyEl('transferForm').addEventListener('submit',e=>{e.preventDefault();const from=moneyEl('fromWallet').value,to=moneyEl('toWallet').value,amount=Number(moneyEl('transferAmount').value);if(from===to){alert('Choose two different wallets.');return}if(!(amount>0)){return}renderMoney();const source=walletById(from);if(!source||source.balance<amount){alert('This wallet does not have enough balance for that transfer.');return}moneyData.transactions.push({id:Date.now(),kind:'transfer',description:'Wallet transfer',amount,from,to,date:moneyEl('transferDate').value});saveMoney();window.dispatchEvent(new CustomEvent('local-money-changed'));closeModal('transferModal');renderMoney();showMoneyTab('transactions')});
  moneyEl('addWallet').addEventListener('click',()=>{const name=prompt('Wallet name (for example, Seabank):');if(!name||!name.trim())return;const clean=name.trim();if(moneyData.wallets.some(w=>w.name.toLowerCase()===clean.toLowerCase())){alert('That wallet already exists.');return}moneyData.wallets.push({id:'wallet-'+Date.now(),name:clean,icon:'👛',balance:0});saveMoney();renderMoney()});
  document.querySelectorAll('.filter-chip').forEach(b=>b.addEventListener('click',()=>{moneyFilter=b.dataset.filter;document.querySelectorAll('.filter-chip').forEach(x=>x.classList.toggle('active',x===b));renderMoney()}));
 
@@ -534,5 +540,8 @@
    if(healthTab==='history')renderHealthHistory();
  });
  healthEl('healthClear')?.addEventListener('click',healthFormReset);
+
+
+ window.moneySyncAdapter={app:'working-life',getTransactions(){return moneyData.transactions.map(t=>({id:String(t.id),kind:t.kind,description:t.description||'',amount:Number(t.amount||0),wallet:walletById(t.wallet)?.name||'Cash',from:walletById(t.from)?.name||'',to:walletById(t.to)?.name||'',date:t.date||new Date().toISOString().slice(0,10),originApp:t.syncOriginApp||'working-life',originId:t.syncOriginId||String(t.id)}));},applyRemote(rows){let changed=false;for(const r of rows){if(r.origin_app==='working-life')continue;const exists=moneyData.transactions.some(t=>t.syncOriginApp===r.origin_app&&String(t.syncOriginId)===String(r.origin_transaction_id));if(exists)continue;const findOrAddWallet=name=>{const clean=name||'Cash';let w=moneyData.wallets.find(x=>x.name.toLowerCase()===clean.toLowerCase());if(!w){w={id:'sync-wallet-'+clean.toLowerCase().replace(/[^a-z0-9]+/g,'-'),name:clean,icon:'👛',balance:0};moneyData.wallets.push(w);}return w.id;};const kind=r.kind==='income'?'income':r.kind==='expense'?'expense':'transfer';moneyData.transactions.push({id:'sync-'+r.origin_app+'-'+r.origin_transaction_id,kind,description:r.description||'Synced transaction',amount:Number(r.amount),wallet:findOrAddWallet(r.wallet),from:findOrAddWallet(r.from_wallet),to:findOrAddWallet(r.to_wallet),date:r.transaction_date||new Date().toISOString().slice(0,10),syncOriginApp:r.origin_app,syncOriginId:String(r.origin_transaction_id)});changed=true;}if(changed){localStorage.setItem(moneyKey,JSON.stringify(moneyData));renderMoney();}}};
 
 })();
