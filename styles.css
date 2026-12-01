@@ -360,3 +360,34 @@ body.night-mode .feature-screen{background:linear-gradient(180deg,#354e65 0 178p
 .schedule-page-row .schedule-event-title{min-width:0;overflow-wrap:anywhere;}
 .calendar-bottom-decoration{position:relative!important;inset:auto!important;display:block!important;margin:8px 12px 16px auto!important;width:96px!important;height:68px!important;}
 .schedule-page-decoration{margin:20px auto 76px!important;}
+
+
+/* Schedule readability repair: date, time, title and action get dedicated columns. */
+.schedule-page-row{
+  grid-template-columns:minmax(78px,82px) minmax(82px,88px) minmax(0,1fr) 28px !important;
+  column-gap:8px !important;
+}
+.schedule-page-row .schedule-page-date{
+  display:block !important; min-width:0 !important; white-space:normal !important;
+  overflow-wrap:normal !important; line-height:1.2 !important; font-size:10px !important;
+}
+.schedule-page-row strong{
+  display:block !important; min-width:0 !important; white-space:nowrap !important;
+  font-size:clamp(12px,3.4vw,16px) !important; font-variant-numeric:tabular-nums;
+}
+.schedule-page-row .schedule-event-title{
+  display:block !important; min-width:0 !important; line-height:1.2 !important;
+  overflow-wrap:anywhere !important;
+}
+@media(max-width:390px){
+  .schedule-page-row{grid-template-columns:72px 82px minmax(0,1fr) 26px !important;column-gap:6px !important;}
+  .schedule-page-row .schedule-page-date{font-size:9px !important;}
+  .schedule-page-row strong{font-size:12px !important;}
+}
+/* Keep the calendar decoration below the event card, never over event rows. */
+.calendar-bottom-decoration{
+  position:static !important; inset:auto !important; float:none !important; clear:both !important;
+  display:block !important; z-index:0 !important; transform:none !important;
+  margin:20px 14px 24px auto !important; pointer-events:none !important;
+}
+.day-schedule-card{position:relative;z-index:1;}

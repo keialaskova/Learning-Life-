@@ -361,10 +361,8 @@
  function renderHomeOverview(){
    const scheduleCount=moneyEl('homeScheduleCount'),goalCount=moneyEl('homeGoalCount'),scheduleHost=moneyEl('homeScheduleList'),goalHost=moneyEl('homeGoalList');
    if(!scheduleCount||!goalCount||!scheduleHost||!goalHost)return;
-   // Re-read the canonical stores whenever Home is shown. This also recovers
-   // entries saved by another open tab/PWA instance on the same origin.
-   try{const latest=JSON.parse(localStorage.getItem(calendarStoreKey)||'[]');if(Array.isArray(latest))calendarEvents=latest;}catch{}
-   try{const latestGoals=JSON.parse(localStorage.getItem(featureStore.goals)||'[]');if(Array.isArray(latestGoals))goalsData=latestGoals;}catch{}
+   // Keep the in-memory arrays authoritative in this app instance.
+   // Re-reading localStorage here can replace freshly loaded data with stale values.
    const todayKey=dateKey(new Date());
    const todayEntries=calendarEvents.filter(e=>String(e.date||'').slice(0,10)===todayKey).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
    const activeGoals=goalsData.filter(g=>!g.done);
@@ -379,7 +377,19 @@
    if(activeGoals.length>3)goalHost.append(safeText('small','home-overview-more',`+${activeGoals.length-3} more`));
  }
  window.addEventListener('pageshow',()=>{renderHomeOverview()});
- window.addEventListener('storage',event=>{if(event.key===calendarStoreKey||event.key===featureStore.goals){if(!moneyEl('dashboardScreen')?.classList.contains('hidden'))renderHomeOverview();}});
+ window.addEventListener('storage',event=>{
+   if(event.key===calendarStoreKey){
+     try{const incoming=JSON.parse(event.newValue||'[]');if(Array.isArray(incoming))calendarEvents=incoming;}catch{}
+     renderHomeOverview();
+     if(!moneyEl('calendarScreen')?.classList.contains('hidden'))renderCalendar();
+     if(!moneyEl('scheduleScreen')?.classList.contains('hidden'))renderSchedulePage();
+   }
+   if(event.key===featureStore.goals){
+     try{const incoming=JSON.parse(event.newValue||'[]');if(Array.isArray(incoming))goalsData=incoming;}catch{}
+     renderHomeOverview();
+     if(!moneyEl('goalsScreen')?.classList.contains('hidden'))renderGoals();
+   }
+ });
  function renderCalendar(){
    const label=moneyEl('monthLabel'),grid=moneyEl('calendarDays'),dayLabel=moneyEl('selectedDateLabel'),list=moneyEl('scheduleList');
    if(!label||!grid||!list)return;
