@@ -9,8 +9,6 @@
 <meta name="apple-mobile-web-app-title" content="Learning Life">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon-180.png?v=9">
-<link rel="icon" type="image/png" sizes="192x192" href="./assets/Icons/icon-192.png?v=9">
 <meta name="description" content="Learning Life — your daily life companion">
 <title>Learning Life</title>
 <link rel="stylesheet" href="styles.css">
@@ -53,8 +51,12 @@
       <section class="video-card" aria-label="Bubu and Dudu cooking video"><video id="welcomeVideo" autoplay muted loop playsinline webkit-playsinline preload="auto" poster="assets/stickers/07_bears_cooking.png"><source src="assets/video/bubu-dudu-cooking.mp4" type="video/mp4"></video><button class="sound-toggle" id="soundToggle" aria-label="Turn sound on">♪</button></section>
       <section class="stats-grid" aria-label="Daily overview">
         <article class="stat-card tasks-stat"><div class="stat-icon">☑</div><div class="stat-label">Tasks</div><strong id="taskCount">0/2</strong></article>
-        <article class="stat-card schedule-stat"><div class="stat-icon">▦</div><div class="stat-label">Schedule</div><strong>2</strong></article>
-        <article class="stat-card goals-stat"><div class="stat-icon">◎</div><div class="stat-label">Goals</div><strong>1</strong></article>
+        <article class="stat-card schedule-stat"><div class="stat-icon">▦</div><div class="stat-label">Schedule</div><strong id="homeScheduleCount">0</strong></article>
+        <article class="stat-card goals-stat"><div class="stat-icon">◎</div><div class="stat-label">Goals</div><strong id="homeGoalCount">0</strong></article>
+      </section>
+      <section class="home-overview-grid" aria-label="Today schedule and goals">
+        <article class="home-overview-card"><div class="home-overview-heading"><h3>Today's Schedule</h3><button type="button" data-open-page="schedule">View</button></div><div id="homeScheduleList" class="home-overview-list"><p>No plans for today.</p></div></article>
+        <article class="home-overview-card"><div class="home-overview-heading"><h3>My Goals</h3><button type="button" data-open-page="goals">View</button></div><div id="homeGoalList" class="home-overview-list"><p>No goals yet.</p></div></article>
       </section>
       <section class="tasks-card">
         <div class="section-heading"><h3><span>♧</span> Today's Tasks</h3><button class="small-add" type="button" aria-label="Add task">+</button></div>

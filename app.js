@@ -264,6 +264,7 @@
    ['more','notes','goals','tasks','habit','reminders','reports','journal','settings','bible','savings','about','schedule','health','debtTracker'].forEach(k=>moneyEl(k+'Screen').classList.toggle('hidden',page!==k));
    document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===page || (['notes','goals','tasks','habit','reminders','reports','journal','settings','bible','savings','about','schedule','health','debtTracker'].includes(page)&&b.dataset.page==='more')));
    if(money){showMoneyTab('overview');renderMoney()}
+   if(home)renderHomeOverview();
    if(calendar)renderCalendar();
    if(page==='schedule')renderSchedulePage();
    if(page==='health')renderHealth();
@@ -287,7 +288,7 @@
  let noteFilter='All',taskFilter='All';
  const makeEmpty=(message)=>{const p=document.createElement('p');p.className='feature-empty';p.textContent=message;return p};
  function renderNotes(){const host=moneyEl('notesList');if(!host)return;host.innerHTML='';const rows=notesData.filter(n=>noteFilter==='All'||n.category===noteFilter);if(!rows.length){host.append(makeEmpty('No notes in this category yet. Tap + to add your first note ♡'));return}rows.forEach(n=>{const card=document.createElement('article');card.className='note-card';const head=document.createElement('div');head.className='note-card-head';const folder=document.createElement('span');folder.textContent='📁';const title=document.createElement('h2');title.textContent=n.title;head.append(folder,title);const body=document.createElement('p');body.textContent=n.body;const tag=document.createElement('small');tag.textContent=n.category;const del=document.createElement('button');del.className='feature-delete';del.type='button';del.textContent='×';del.setAttribute('aria-label','Delete note');del.addEventListener('click',()=>{notesData=notesData.filter(x=>x.id!==n.id);saveFeature('notes',notesData);renderNotes()});card.append(head,body,tag,del);host.append(card)})}
- function renderGoals(){const host=moneyEl('goalsList');if(!host)return;host.innerHTML='';const done=goalsData.filter(g=>g.done).length,total=goalsData.length;moneyEl('goalProgressText').textContent=`${done} / ${total} Completed`;moneyEl('goalProgressBar').style.width=(total?done/total*100:0)+'%';if(!total){host.append(makeEmpty('Your goals will appear here. Tap + to add a goal ♡'));return}goalsData.forEach(g=>{const row=document.createElement('label');row.className='goal-row'+(g.done?' completed':'');const check=document.createElement('input');check.type='checkbox';check.checked=!!g.done;check.addEventListener('change',()=>{g.done=check.checked;saveFeature('goals',goalsData);renderGoals()});const title=document.createElement('span');title.textContent=g.title;const del=document.createElement('button');del.type='button';del.className='feature-delete';del.textContent='×';del.setAttribute('aria-label','Delete goal');del.addEventListener('click',e=>{e.preventDefault();goalsData=goalsData.filter(x=>x.id!==g.id);saveFeature('goals',goalsData);renderGoals()});row.append(check,title,del);host.append(row)})}
+ function renderGoals(){const host=moneyEl('goalsList');if(!host)return;host.innerHTML='';const done=goalsData.filter(g=>g.done).length,total=goalsData.length;moneyEl('goalProgressText').textContent=`${done} / ${total} Completed`;moneyEl('goalProgressBar').style.width=(total?done/total*100:0)+'%';renderHomeOverview();if(!total){host.append(makeEmpty('Your goals will appear here. Tap + to add a goal ♡'));return}goalsData.forEach(g=>{const row=document.createElement('label');row.className='goal-row'+(g.done?' completed':'');const check=document.createElement('input');check.type='checkbox';check.checked=!!g.done;check.addEventListener('change',()=>{g.done=check.checked;saveFeature('goals',goalsData);renderGoals()});const title=document.createElement('span');title.textContent=g.title;const del=document.createElement('button');del.type='button';del.className='feature-delete';del.textContent='×';del.setAttribute('aria-label','Delete goal');del.addEventListener('click',e=>{e.preventDefault();goalsData=goalsData.filter(x=>x.id!==g.id);saveFeature('goals',goalsData);renderGoals()});row.append(check,title,del);host.append(row)})}
  function renderFullTasks(){const host=moneyEl('fullTasksList');if(!host)return;host.innerHTML='';const rows=tasksData.filter(t=>taskFilter==='All'||(taskFilter==='Today'&&!t.done&&t.when==='Today')||(taskFilter==='Upcoming'&&!t.done&&t.when!=='Today')||(taskFilter==='Done'&&t.done));if(!rows.length){host.append(makeEmpty('No tasks here yet. Tap + to add a task ♡'));return}rows.forEach(t=>{const row=document.createElement('label');row.className='full-task-row'+(t.done?' completed':'');const check=document.createElement('input');check.type='checkbox';check.checked=!!t.done;check.addEventListener('change',()=>{t.done=check.checked;saveFeature('tasks',tasksData);renderFullTasks()});const title=document.createElement('span');title.textContent=t.title;const due=document.createElement('small');due.className='task-due '+(t.when==='Today'?'due-today':'due-upcoming');due.textContent=t.when;row.append(check,title,due);host.append(row)})}
  moneyEl('addNote').addEventListener('click',()=>{const title=prompt('Note title:');if(!title||!title.trim())return;const body=prompt('Write your note:')||'';const category=prompt('Category: Work, Personal, or Ideas','Personal')||'Personal';const allowed=['Work','Personal','Ideas'];notesData.unshift({id:Date.now(),title:title.trim(),body:body.trim(),category:allowed.includes(category.trim())?category.trim():'Personal'});saveFeature('notes',notesData);renderNotes()});
  moneyEl('addGoal').addEventListener('click',()=>{const title=prompt('What goal would you like to add?');if(!title||!title.trim())return;goalsData.push({id:Date.now(),title:title.trim(),done:false});saveFeature('goals',goalsData);renderGoals()});
@@ -357,6 +358,22 @@
  let selectedCalendarDate=new Date();selectedCalendarDate.setHours(12,0,0,0);
  const dateKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
  const prettyDay=d=>new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric'}).format(d);
+ function renderHomeOverview(){
+   const scheduleCount=moneyEl('homeScheduleCount'),goalCount=moneyEl('homeGoalCount'),scheduleHost=moneyEl('homeScheduleList'),goalHost=moneyEl('homeGoalList');
+   if(!scheduleCount||!goalCount||!scheduleHost||!goalHost)return;
+   const todayKey=dateKey(new Date());
+   const todayEntries=calendarEvents.filter(e=>e.date===todayKey).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+   const activeGoals=goalsData.filter(g=>!g.done);
+   scheduleCount.textContent=String(todayEntries.length);goalCount.textContent=String(activeGoals.length);
+   scheduleHost.innerHTML='';
+   if(!todayEntries.length){scheduleHost.append(safeText('p','home-overview-empty','No plans for today.'));}
+   else todayEntries.slice(0,3).forEach(e=>{const row=document.createElement('div');row.className='home-overview-row';const time=safeText('strong','',new Date('2000-01-01T'+e.time).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}));const title=safeText('span','',e.title);row.append(time,title);scheduleHost.append(row)});
+   if(todayEntries.length>3){scheduleHost.append(safeText('small','home-overview-more',`+${todayEntries.length-3} more`));}
+   goalHost.innerHTML='';
+   if(!activeGoals.length){goalHost.append(safeText('p','home-overview-empty',goalsData.length?'All goals completed ♡':'No goals yet.'));}
+   else activeGoals.slice(0,3).forEach(g=>goalHost.append(safeText('div','home-overview-row home-goal-row','♡ '+g.title)));
+   if(activeGoals.length>3)goalHost.append(safeText('small','home-overview-more',`+${activeGoals.length-3} more`));
+ }
  function renderCalendar(){
    const label=moneyEl('monthLabel'),grid=moneyEl('calendarDays'),dayLabel=moneyEl('selectedDateLabel'),list=moneyEl('scheduleList');
    if(!label||!grid||!list)return;
@@ -373,6 +390,7 @@
      btn.addEventListener('click',()=>{selectedCalendarDate=date;renderCalendar()});grid.append(btn);
    }
    dayLabel.textContent=prettyDay(selectedCalendarDate);
+   renderHomeOverview();
    list.innerHTML='';
    const entries=calendarEvents.filter(e=>e.date===dateKey(selectedCalendarDate)).sort((a,b)=>a.time.localeCompare(b.time));
    if(!entries.length){const empty=document.createElement('p');empty.className='schedule-empty';empty.textContent='Nothing planned yet. Add a little plan for this day ♡';list.append(empty)}
@@ -390,6 +408,7 @@
    entries.sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.time||'').localeCompare(b.time||''));
    heading.textContent=schedulePageFilter==='Today'?"Today's plans":schedulePageFilter==='Upcoming'?'Upcoming plans':'All plans';
    count.textContent=entries.length+(entries.length===1?' plan':' plans');
+   renderHomeOverview();
    list.innerHTML='';
    if(!entries.length){
      const empty=document.createElement('p');empty.className='schedule-empty';
