@@ -1,0 +1,3 @@
+RECOVERY V3 - IMPORTANT
+Extract the ZIP and upload the CONTENTS directly into the GitHub Pages repository root. Do not upload the enclosing folder. index.html, app.js (Working Life), styles.css and the service worker must sit directly in the repository root.
+This package does not modify Supabase data. Back up the repository before replacing files.
