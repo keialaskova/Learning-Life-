@@ -1,38 +1,17 @@
-# LIFELOG v3.0 — Category Sticker Picker
+# Learning Life — Home dashboard first build
 
-This update is based on LIFELOG v2.9 and the user's uploaded `cute_bear_stickers_54_HD.zip`.
+This build keeps the existing welcome/name screen and connects Continue to the first Home dashboard.
 
-## Changes requested
-- Removed the entire "Your Bubu & Dudu looks" card from Home.
-- Removed the separate Bubu & Dudu outfit gallery section from Settings.
-- Added a character-sticker selector directly inside every category card under Settings > Manage categories.
-- Each category selector offers all 54 supplied stickers, clearly labeled by activity and character: Bubu (white), Dudu (brown), or Together.
-- The selected sticker is saved on that category and becomes its icon artwork in the Bubu & Dudu theme.
-- Added the same 54-sticker selector when creating a new category, with a live preview.
-- Existing emoji icons remain available for non-Bubu themes.
-- Existing category names, records, payments, wallets, and other data are preserved.
-- Updated service-worker cache and precached all 54 sticker images.
+Included in this milestone:
+- Beach-inspired Bubu & Dudu color palette and rounded card layout
+- Personalized greeting and current date
+- Task, Schedule, and Goals progress cards
+- Today's task list with working checkboxes and add-task action
+- Four-item bottom navigation (Home, Calendar, Money, More)
 
-## How to test
-1. Export a LIFELOG backup from Settings > Backup & restore.
-2. Extract this ZIP.
-3. Upload the contents of `lifelog_v2` to the root of your GitHub Pages repository, replacing the previous files.
-4. Open LIFELOG and select Settings > Appearance > Bubu & Dudu (Character Theme).
-5. Under Settings > Manage categories, choose a Bubu, Dudu, or Together sticker for each category.
-6. Return to Home. Each category card and its record form should show the sticker chosen for that category.
-7. If the old version remains cached, close the tab and reopen the site after the service worker refreshes.
+Not included yet:
+- Home video (to be added after the Home layout is approved)
+- Calendar, Money, and More page implementations
+- Full task, schedule, goal, notes, and data-sync functionality
 
-## Validation
-- JavaScript syntax check passed.
-- Service-worker syntax check passed.
-- All 54 sticker PNGs are included and precached.
-- Live GitHub Pages behavior still needs device testing.
-
-
-## v3.1 App icon update
-- Replaced the PWA app icons with the new Bubu & Dudu LIFELOG journal icon.
-- Exported 192x192 and 512x512 Android/PWA icons.
-- Added a dedicated 180x180 Apple touch icon for iPhone/iPad Home Screen.
-- Added a 32x32 browser favicon and 64x64 icon.
-- Updated the manifest, HTML icon links, and service-worker cache.
-- The artwork's outer black canvas has been made transparent for rounded app-icon presentation.
+Publish by uploading the contents of this folder to the root of your GitHub Pages repository. Keep a backup of the previous version until tested.
