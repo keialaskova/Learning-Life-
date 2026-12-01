@@ -1,4 +1,4 @@
-const CACHE_NAME = "learning-life-responsive-fix2";
+const CACHE_NAME = "learning-life-tablet-fullwidth-fix3";
 
 const APP_SHELL = [
   "./",
