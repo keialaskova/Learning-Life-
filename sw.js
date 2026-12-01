@@ -1,12 +1,10 @@
-const CACHE_NAME = "learning-life-pwa-v3-account-settings";
+const CACHE_NAME = "learning-life-pwa-responsive-v1";
 
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
-  "./supabase-auth.js",
-  "./supabase-auth.css",
   "./manifest.webmanifest",
   "./assets/Icons/icon-192.png",
   "./assets/Icons/icon-512.png"
