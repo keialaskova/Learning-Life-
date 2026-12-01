@@ -1,5 +1,5 @@
 /* Working Life service worker: same-origin cache with safe network-first navigation. */
-const CACHE_NAME = "learning-life-shared-money-v5-media-shell";
+const CACHE_NAME = "learning-life-shared-money-v6-account-wallet-reset";
 const APP_SHELL = ["./", "./index.html", "./styles.css", "./app.js", "./supabase-auth.js", "./supabase-auth.css", "./shared-money-sync.js", "./manifest.webmanifest"];
 self.addEventListener("install", event => event.waitUntil((async () => {
   const cache = await caches.open(CACHE_NAME);
@@ -8,7 +8,7 @@ self.addEventListener("install", event => event.waitUntil((async () => {
 })()));
 self.addEventListener("activate", event => event.waitUntil((async () => {
   const keys = await caches.keys();
-  await Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)));
+  await Promise.all(keys.filter(k => k.startsWith('learning-life-') && k !== CACHE_NAME).map(k => caches.delete(k)));
   await self.clients.claim();
 })()));
 self.addEventListener("fetch", event => {

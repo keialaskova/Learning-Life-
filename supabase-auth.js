@@ -15,7 +15,7 @@
 
   const css = document.createElement('style');
   css.textContent = `
-    #sharedAuthLauncher{position:fixed;right:16px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:99990;border:0;border-radius:999px;padding:11px 15px;background:#29463d;color:#fff;font:600 13px system-ui;box-shadow:0 5px 18px #0002}
+    #sharedAuthLauncher{display:none!important}
     #sharedAuthPanel{position:fixed;inset:0;z-index:99999;background:#1118;display:none;align-items:center;justify-content:center;padding:18px;font-family:system-ui}
     #sharedAuthPanel.open{display:flex}
     #sharedAuthCard{box-sizing:border-box;width:min(100%,390px);max-height:90vh;overflow:auto;background:#fff;color:#24312d;border-radius:20px;padding:22px;box-shadow:0 16px 50px #0003}
@@ -59,7 +59,7 @@
       </div>
       <div id="sharedAuthStatus" aria-live="polite"></div>
     </section>`;
-  document.body.append(launcher, panel);
+  document.body.append(panel);
   const $ = id => document.getElementById(id);
   const say = message => { $('sharedAuthStatus').textContent = message; };
   const open = () => { panel.classList.add('open'); say(''); };
@@ -105,9 +105,11 @@
       card.innerHTML = `<h2>Shared account</h2>
         <p id="sharedAccountSettingsStatus">Checking sign-in status…</p>
         <button type="button" class="primary" id="sharedAccountSettingsLogin">Sign in / Create account</button>
-        <button type="button" class="secondary" id="sharedAccountSettingsLogout" hidden>Sign out</button>`;
+        <button type="button" class="secondary" id="sharedAccountSettingsLogout" hidden>Sign out</button>
+        <button type="button" class="secondary" id="sharedAccountResetConnection">Reconnect sync</button>`;
       host.appendChild(card);
       $('sharedAccountSettingsLogin').addEventListener('click', open);
+      $('sharedAccountResetConnection').addEventListener('click', async () => { const b=$('sharedAccountResetConnection'); b.disabled=true; b.textContent='Reconnecting…'; try { const {data,error}=await client.auth.refreshSession(); if(error) throw error; window.dispatchEvent(new CustomEvent('local-money-changed')); $('sharedAccountSettingsStatus').textContent=data.session?'Connection refreshed. Sync will retry now.':'Please sign in again to sync.'; } catch(e) { $('sharedAccountSettingsStatus').textContent='Reconnect failed: '+e.message; } finally { b.disabled=false; b.textContent='Reconnect sync'; } });
       $('sharedAccountSettingsLogout').addEventListener('click', async () => {
         $('sharedAccountSettingsStatus').textContent = 'Signing out…';
         const { error } = await client.auth.signOut();
@@ -125,7 +127,7 @@
   }
   function update(session) {
     const email = session?.user?.email;
-    launcher.textContent = email ? '☁ ' + email : '☁ Connect';
+    launcher.textContent = '☁ Shared account';
     window.__sharedSession = session || null;
     ensureSettingsCard(session);
     window.dispatchEvent(new CustomEvent('shared-auth-change', { detail: { session, app: APP } }));

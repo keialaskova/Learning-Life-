@@ -55,9 +55,13 @@
    video.play().catch(() => {});
  });
 
+ // Non-destructive settings reset controls.
+ const resetWL=$('resetWorkingLifeSettings'); if(resetWL)resetWL.addEventListener('click',()=>{if(!confirm('Reset Working Life appearance preferences? Your records and media will remain.'))return;localStorage.setItem('learningLifeTheme','light');localStorage.setItem('learningLifeTextSize','normal');loadSettings();applyPreferences();$('resetSettingsStatus').textContent='Working Life settings reset.';});
+ const resetBoth=$('resetBothAppSettings'); if(resetBoth)resetBoth.addEventListener('click',()=>{if(!confirm("Reset appearance preferences for both apps on this device? Your records and media will remain."))return;localStorage.setItem('learningLifeTheme','light');localStorage.setItem('learningLifeTextSize','normal');localStorage.setItem('lifelog_preferences_reset','1');loadSettings();applyPreferences();$('resetSettingsStatus').textContent='Both apps preferences set to defaults. Open LifeLog to apply its defaults.';});
+
  // Money Tracker: persistent browser-local records, separate from savings records.
  const moneyKey='learningLifeMoneyV1';
- const defaultWallets=[{id:'cash',name:'Cash',icon:'👛',balance:0},{id:'gcash',name:'GCash',icon:'📘',balance:0},{id:'maya',name:'Maya',icon:'💵',balance:0}];
+ const defaultWallets=[{id:'cash',name:'Cash',icon:'👛',balance:0},{id:'gcash',name:'GCash',icon:'📘',balance:0},{id:'maribank',name:'MariBank',icon:'🏦',balance:0},{id:'maya',name:'Maya',icon:'💵',balance:0}];
  let moneyData;
  try{moneyData=JSON.parse(localStorage.getItem(moneyKey))||{wallets:defaultWallets,transactions:[]}}catch{moneyData={wallets:defaultWallets,transactions:[]}}
  if(!Array.isArray(moneyData.wallets)||!moneyData.wallets.length)moneyData.wallets=defaultWallets;
