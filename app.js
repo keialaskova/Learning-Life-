@@ -357,14 +357,26 @@
  let calendarCursor=new Date();calendarCursor.setDate(1);
  let selectedCalendarDate=new Date();selectedCalendarDate.setHours(12,0,0,0);
  const dateKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+ const eventDateKey=e=>{
+   const raw=String(e && e.date || '').trim();
+   const iso=raw.match(/^(\d{4}-\d{2}-\d{2})/);
+   if(iso)return iso[1];
+   const parsed=new Date(raw);
+   return Number.isNaN(parsed.getTime()) ? raw.slice(0,10) : dateKey(parsed);
+ };
  const prettyDay=d=>new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric'}).format(d);
+ function refreshHomeData(){
+   // Calendar and goals are saved immediately by their own forms. Read the
+   // latest same-origin values before every Home render so all pages share them.
+   try{const stored=JSON.parse(localStorage.getItem(calendarStoreKey)||'null');if(Array.isArray(stored))calendarEvents=stored;}catch{}
+   try{const stored=JSON.parse(localStorage.getItem(featureStore.goals)||'null');if(Array.isArray(stored))goalsData=stored;}catch{}
+ }
  function renderHomeOverview(){
    const scheduleCount=moneyEl('homeScheduleCount'),goalCount=moneyEl('homeGoalCount'),scheduleHost=moneyEl('homeScheduleList'),goalHost=moneyEl('homeGoalList');
    if(!scheduleCount||!goalCount||!scheduleHost||!goalHost)return;
-   // Keep the in-memory arrays authoritative in this app instance.
-   // Re-reading localStorage here can replace freshly loaded data with stale values.
+   refreshHomeData();
    const todayKey=dateKey(new Date());
-   const todayEntries=calendarEvents.filter(e=>String(e.date||'').slice(0,10)===todayKey).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+   const todayEntries=calendarEvents.filter(e=>eventDateKey(e)===todayKey).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
    const activeGoals=goalsData.filter(g=>!g.done);
    scheduleCount.textContent=String(todayEntries.length);goalCount.textContent=String(activeGoals.length);
    scheduleHost.innerHTML='';
@@ -376,7 +388,8 @@
    else activeGoals.slice(0,3).forEach(g=>goalHost.append(safeText('div','home-overview-row home-goal-row','♡ '+g.title)));
    if(activeGoals.length>3)goalHost.append(safeText('small','home-overview-more',`+${activeGoals.length-3} more`));
  }
- window.addEventListener('pageshow',()=>{renderHomeOverview()});
+ window.addEventListener('pageshow',()=>{renderHomeOverview();if(!moneyEl('calendarScreen')?.classList.contains('hidden'))renderCalendar();if(!moneyEl('scheduleScreen')?.classList.contains('hidden'))renderSchedulePage()});
+ window.addEventListener('focus',()=>{renderHomeOverview()});
  window.addEventListener('storage',event=>{
    if(event.key===calendarStoreKey){
      try{const incoming=JSON.parse(event.newValue||'[]');if(Array.isArray(incoming))calendarEvents=incoming;}catch{}
@@ -402,13 +415,13 @@
      const date=new Date(year,month,n,12),key=dateKey(date),btn=document.createElement('button');
      btn.type='button';btn.className='calendar-day'+(key===dateKey(selectedCalendarDate)?' selected':'')+(key===dateKey(new Date())?' today':'');
      btn.textContent=String(n);btn.setAttribute('role','gridcell');btn.setAttribute('aria-label',prettyDay(date));
-     if(calendarEvents.some(e=>e.date===key))btn.classList.add('has-event');
+     if(calendarEvents.some(e=>eventDateKey(e)===key))btn.classList.add('has-event');
      btn.addEventListener('click',()=>{selectedCalendarDate=date;renderCalendar()});grid.append(btn);
    }
    dayLabel.textContent=prettyDay(selectedCalendarDate);
    renderHomeOverview();
    list.innerHTML='';
-   const entries=calendarEvents.filter(e=>e.date===dateKey(selectedCalendarDate)).sort((a,b)=>a.time.localeCompare(b.time));
+   const entries=calendarEvents.filter(e=>eventDateKey(e)===dateKey(selectedCalendarDate)).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
    if(!entries.length){const empty=document.createElement('p');empty.className='schedule-empty';empty.textContent='Nothing planned yet. Add a little plan for this day ♡';list.append(empty)}
    entries.forEach(e=>{const row=document.createElement('div');row.className='schedule-row';const dot=document.createElement('span');dot.className='schedule-dot';const time=document.createElement('strong');time.textContent=(e.time?new Date('2000-01-01T'+e.time).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'');const title=document.createElement('span');title.className='schedule-event-title';title.textContent=e.title;const del=document.createElement('button');del.type='button';del.className='schedule-delete';del.textContent='×';del.setAttribute('aria-label','Delete '+e.title);del.addEventListener('click',()=>{calendarEvents=calendarEvents.filter(x=>x.id!==e.id);localStorage.setItem(calendarStoreKey,JSON.stringify(calendarEvents));renderCalendar()});row.append(dot,time,title,del);list.append(row)});
  }
@@ -419,9 +432,9 @@
    if(!list||!heading||!count)return;
    const todayKey=dateKey(new Date());
    let entries=[...calendarEvents];
-   if(schedulePageFilter==='Today')entries=entries.filter(e=>e.date===todayKey);
-   else if(schedulePageFilter==='Upcoming')entries=entries.filter(e=>e.date>=todayKey);
-   entries.sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.time||'').localeCompare(b.time||''));
+   if(schedulePageFilter==='Today')entries=entries.filter(e=>eventDateKey(e)===todayKey);
+   else if(schedulePageFilter==='Upcoming')entries=entries.filter(e=>eventDateKey(e)>=todayKey);
+   entries.sort((a,b)=>eventDateKey(a).localeCompare(eventDateKey(b))||(a.time||'').localeCompare(b.time||''));
    heading.textContent=schedulePageFilter==='Today'?"Today's plans":schedulePageFilter==='Upcoming'?'Upcoming plans':'All plans';
    count.textContent=entries.length+(entries.length===1?' plan':' plans');
    renderHomeOverview();
@@ -432,9 +445,9 @@
      list.append(empty);return;
    }
    entries.forEach(e=>{
-     const row=document.createElement('div');row.className='schedule-row schedule-page-row';
+     const row=document.createElement('div');row.className='schedule-row schedule-page-row'+(schedulePageFilter==='Today'?' schedule-page-today-row':'');
      const date=document.createElement('small');date.className='schedule-page-date';
-     const parsed=new Date((e.date||todayKey)+'T12:00:00');date.textContent=prettyDay(parsed);
+     const parsed=new Date(eventDateKey(e)+'T12:00:00');date.textContent=prettyDay(parsed);
      const time=document.createElement('strong');time.textContent=(e.time?new Date('2000-01-01T'+e.time).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'');
      const title=document.createElement('span');title.className='schedule-event-title';title.textContent=e.title;
      const del=document.createElement('button');del.type='button';del.className='schedule-delete';del.textContent='×';del.setAttribute('aria-label','Delete '+e.title);
@@ -443,7 +456,7 @@
        localStorage.setItem(calendarStoreKey,JSON.stringify(calendarEvents));
        renderSchedulePage();renderCalendar();
      });
-     row.append(date,time,title,del);list.append(row);
+     if(schedulePageFilter!=='Today')row.append(date);row.append(time,title,del);list.append(row);
    });
  }
  document.querySelectorAll('[data-schedule-filter]').forEach(b=>b.addEventListener('click',()=>{

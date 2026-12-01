@@ -1,47 +1,51 @@
-/* Working Life service worker: same-origin cache with safe network-first navigation. */
-const CACHE_NAME = "learninglife-home-calendar-live-v32";
-const APP_SHELL = ['./', './index.html', './styles.css', './app.js', './supabase-auth.js', './supabase-auth.css', './shared-money-sync.js', './manifest.webmanifest', './assets/bubu-dudu-beach.jpg', './assets/video/bubu-dudu-cooking.mp4', './assets/video/greeting-bears-transparent.webp', './assets/video/header-bears-transparent.webp', './assets/video/header-bears-animation.mp4', './assets/video/greeting-bears-animation.mp4', './assets/stickers/04_dudu_piggy_bank.png', './assets/stickers/15_sand_shell_and_star.png', './assets/stickers/10_clouds.png', './assets/stickers/07_bears_cooking.png', './assets/stickers/01_bubu_dudu_hug.png', './assets/stickers/09_target.png', './assets/stickers/06_dudu_sleeping.png', './assets/stickers/11_hearts.png', './assets/stickers/02_beach_hat_bears.png', './assets/stickers/03_bubu_reading.png', './assets/stickers/16_palm_tree_island.png', './assets/stickers/13_beach_plants_and_stones.png', './assets/stickers/14_ocean_wave.png', './assets/stickers/05_beach_travel_bears.png', './assets/stickers/08_bears_sandcastle.png', './assets/stickers/12_starfish_and_shell.png', './assets/Icons/icon-512.png', './assets/Icons/icon-192.png'];
+/* Working Life service worker: isolated cache + fresh code on every online update. */
+const CACHE_NAME = "working-life-pwa-fix-20261202-03";
+const LEGACY_PREFIXES = ["learning-life-", "learninglife-", "working-life-"];
+const APP_SHELL = ["./", "./index.html", "./supabase-auth.css", "./manifest.webmanifest", "./assets/bubu-dudu-beach.jpg", "./assets/video/bubu-dudu-cooking.mp4", "./assets/video/greeting-bears-transparent.webp", "./assets/video/header-bears-transparent.webp", "./assets/video/header-bears-animation.mp4", "./assets/video/greeting-bears-animation.mp4", "./assets/stickers/04_dudu_piggy_bank.png", "./assets/stickers/15_sand_shell_and_star.png", "./assets/stickers/10_clouds.png", "./assets/stickers/07_bears_cooking.png", "./assets/stickers/01_bubu_dudu_hug.png", "./assets/stickers/09_target.png", "./assets/stickers/06_dudu_sleeping.png", "./assets/stickers/11_hearts.png", "./assets/stickers/02_beach_hat_bears.png", "./assets/stickers/03_bubu_reading.png", "./assets/stickers/16_palm_tree_island.png", "./assets/stickers/13_beach_plants_and_stones.png", "./assets/stickers/14_ocean_wave.png", "./assets/stickers/05_beach_travel_bears.png", "./assets/stickers/08_bears_sandcastle.png", "./assets/stickers/12_starfish_and_shell.png", "./assets/Icons/icon-512.png", "./assets/Icons/icon-192.png", "./styles.css?v=20261202-fix3", "./app.js?v=20261202-fix3", "./supabase-auth.js?v=20261202-fix3", "./shared-money-sync.js?v=20261202-fix3"];
+const FRESH_FILES = /\/(?:index\.html|styles\.css|app\.js|supabase-auth\.js|shared-money-sync\.js)$/i;
+
 self.addEventListener("install", event => event.waitUntil((async () => {
   const cache = await caches.open(CACHE_NAME);
-  await cache.addAll(APP_SHELL);
+  await Promise.all(APP_SHELL.map(async path => {
+    try {
+      const url = new URL(path, self.registration.scope);
+      const response = await fetch(url.href, { cache: "no-store" });
+      if (response && response.ok) await cache.put(url.href, response.clone());
+    } catch (error) { /* A missing optional illustration must not block the app update. */ }
+  }));
   await self.skipWaiting();
 })()));
+
 self.addEventListener("activate", event => event.waitUntil((async () => {
   const keys = await caches.keys();
-  await Promise.all(keys.filter(k => k.startsWith('learning-life-') && k !== CACHE_NAME).map(k => caches.delete(k)));
+  await Promise.all(keys.filter(name => name !== CACHE_NAME && LEGACY_PREFIXES.some(prefix => name.startsWith(prefix))).map(name => caches.delete(name)));
   await self.clients.claim();
 })()));
+
 self.addEventListener("fetch", event => {
-  const req = event.request;
-  if (req.method !== "GET") return;
-  const url = new URL(req.url);
+  const request = event.request;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (req.mode === "navigate") {
-    event.respondWith((async () => {
-      try {
-        const response = await fetch(req);
-        if (response && response.ok) {
-          const cache = await caches.open(CACHE_NAME);
-          await cache.put("./index.html", response.clone());
-        }
-        return response;
-      } catch (err) {
-        return (await caches.match("./index.html")) || Response.error();
-      }
-    })());
-    return;
-  }
+  const isFreshFile = FRESH_FILES.test(url.pathname) || request.mode === "navigate";
   event.respondWith((async () => {
-    const cached = await caches.match(req);
+    const cache = await caches.open(CACHE_NAME);
+    if (isFreshFile) {
+      try {
+        const response = await fetch(request, { cache: "no-store" });
+        if (response && response.ok) await cache.put(request, response.clone());
+        return response;
+      } catch (error) {
+        return (await cache.match(request)) || Response.error();
+      }
+    }
+    const cached = await cache.match(request);
     if (cached) return cached;
     try {
-      const response = await fetch(req);
-      if (response && response.ok) {
-        const cache = await caches.open(CACHE_NAME);
-        await cache.put(req, response.clone());
-      }
+      const response = await fetch(request);
+      if (response && response.ok) await cache.put(request, response.clone());
       return response;
-    } catch (err) {
+    } catch (error) {
       return Response.error();
     }
   })());
