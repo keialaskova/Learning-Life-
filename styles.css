@@ -331,3 +331,8 @@ body.night-mode .feature-screen{background:linear-gradient(180deg,#354e65 0 178p
     padding-right: clamp(48px, 5vw, 96px);
   }
 }
+
+/* Android autoplay fallback: only visible when playback is blocked. */
+.video-card{position:relative}
+.video-play-hint{position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);width:48px;height:48px;border:1px solid #ffffffaa;border-radius:50%;background:#fff8e9e8;color:#654431;font-size:22px;box-shadow:0 3px 12px #0002}
+.video-play-hint.hidden{display:none}

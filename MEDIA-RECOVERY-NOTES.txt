@@ -1,0 +1,9 @@
+Working Life media recovery update
+
+- Restores the bundled header and greeting bear animations as MP4 video elements, with the existing WebP art retained as posters.
+- Adds Android autoplay retries and a visible tap-to-play fallback for the main cooking animation when autoplay is blocked.
+- Pre-caches all assets so stickers and media are available offline after the app has loaded successfully online once.
+- Handles byte-range requests for cached MP4 videos.
+- Uses an app-specific cache prefix so this app never clears LifeLog cache data.
+
+No user records or local-storage data are cleared by this update.
