@@ -1,4 +1,4 @@
-const CACHE_NAME = "learning-life-tablet-fullwidth-fix3";
+const CACHE_NAME = "learning-life-tablet-fullwidth-fix3-auth-restored-v3";
 
 const APP_SHELL = [
   "./",
@@ -18,7 +18,7 @@ self.addEventListener("install", (event) => {
   );
 });
 
-self.addEventListener(-auth-restored-v2"activate", (event) => {
+self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
