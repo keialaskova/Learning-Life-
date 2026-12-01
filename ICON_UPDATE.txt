@@ -1,0 +1,1 @@
+LIFELOG v3.2 uses the exact first app-icon design supplied by the user: Bubu and Dudu behind the LIFELOG journal. Only platform-sized copies were created and the outside rounded-square corners made transparent. The artwork itself was not redesigned.

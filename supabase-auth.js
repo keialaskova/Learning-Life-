@@ -126,6 +126,7 @@
   function update(session) {
     const email = session?.user?.email;
     launcher.textContent = email ? '☁ ' + email : '☁ Connect';
+    window.__sharedSession = session || null;
     ensureSettingsCard(session);
     window.dispatchEvent(new CustomEvent('shared-auth-change', { detail: { session, app: APP } }));
   }
@@ -134,8 +135,6 @@
     update(data?.session || null);
   });
   client.auth.onAuthStateChange((_event, session) => update(session));
-  new MutationObserver(() => ensureSettingsCard(window.__sharedSession || null))
-    .observe(document.body, { childList: true, subtree: true });
-  client.auth.getSession().then(({ data }) => { window.__sharedSession = data?.session || null; ensureSettingsCard(window.__sharedSession); });
-  client.auth.onAuthStateChange((_event, session) => { window.__sharedSession = session; ensureSettingsCard(session); });
+  // Do not observe the whole document: updating the settings card creates childList
+  // mutations and can cause an endless MutationObserver loop on mobile browsers.
 })();

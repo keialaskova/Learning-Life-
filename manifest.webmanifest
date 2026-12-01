@@ -1,25 +1,21 @@
-
 {
-  "id": "./",
-  "name": "Learning Life",
-  "short_name": "Learning Life",
-  "description": "Your daily life companion",
-  "lang": "en",
+  "name": "LIFELOG \u2014 Your personal life recorder",
+  "short_name": "LIFELOG",
+  "description": "Record everyday moments, activities, and money movements.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#ffead8",
-  "theme_color": "#a9def7",
+  "background_color": "#fff1e9",
+  "theme_color": "#f5b9b6",
   "icons": [
     {
-      "src": "./assets/Icons/icon-192.png",
+      "src": "icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./assets/Icons/icon-512.png",
+      "src": "icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
