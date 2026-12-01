@@ -361,19 +361,25 @@
  function renderHomeOverview(){
    const scheduleCount=moneyEl('homeScheduleCount'),goalCount=moneyEl('homeGoalCount'),scheduleHost=moneyEl('homeScheduleList'),goalHost=moneyEl('homeGoalList');
    if(!scheduleCount||!goalCount||!scheduleHost||!goalHost)return;
+   // Re-read the canonical stores whenever Home is shown. This also recovers
+   // entries saved by another open tab/PWA instance on the same origin.
+   try{const latest=JSON.parse(localStorage.getItem(calendarStoreKey)||'[]');if(Array.isArray(latest))calendarEvents=latest;}catch{}
+   try{const latestGoals=JSON.parse(localStorage.getItem(featureStore.goals)||'[]');if(Array.isArray(latestGoals))goalsData=latestGoals;}catch{}
    const todayKey=dateKey(new Date());
-   const todayEntries=calendarEvents.filter(e=>e.date===todayKey).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+   const todayEntries=calendarEvents.filter(e=>String(e.date||'').slice(0,10)===todayKey).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
    const activeGoals=goalsData.filter(g=>!g.done);
    scheduleCount.textContent=String(todayEntries.length);goalCount.textContent=String(activeGoals.length);
    scheduleHost.innerHTML='';
    if(!todayEntries.length){scheduleHost.append(safeText('p','home-overview-empty','No plans for today.'));}
-   else todayEntries.slice(0,3).forEach(e=>{const row=document.createElement('div');row.className='home-overview-row';const time=safeText('strong','',new Date('2000-01-01T'+e.time).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}));const title=safeText('span','',e.title);row.append(time,title);scheduleHost.append(row)});
+   else todayEntries.slice(0,3).forEach(e=>{const row=document.createElement('div');row.className='home-overview-row';const time=safeText('strong','',(e.time?new Date('2000-01-01T'+e.time).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):''));const title=safeText('span','',e.title);row.append(time,title);scheduleHost.append(row)});
    if(todayEntries.length>3){scheduleHost.append(safeText('small','home-overview-more',`+${todayEntries.length-3} more`));}
    goalHost.innerHTML='';
    if(!activeGoals.length){goalHost.append(safeText('p','home-overview-empty',goalsData.length?'All goals completed ♡':'No goals yet.'));}
    else activeGoals.slice(0,3).forEach(g=>goalHost.append(safeText('div','home-overview-row home-goal-row','♡ '+g.title)));
    if(activeGoals.length>3)goalHost.append(safeText('small','home-overview-more',`+${activeGoals.length-3} more`));
  }
+ window.addEventListener('pageshow',()=>{renderHomeOverview()});
+ window.addEventListener('storage',event=>{if(event.key===calendarStoreKey||event.key===featureStore.goals){if(!moneyEl('dashboardScreen')?.classList.contains('hidden'))renderHomeOverview();}});
  function renderCalendar(){
    const label=moneyEl('monthLabel'),grid=moneyEl('calendarDays'),dayLabel=moneyEl('selectedDateLabel'),list=moneyEl('scheduleList');
    if(!label||!grid||!list)return;
@@ -394,7 +400,7 @@
    list.innerHTML='';
    const entries=calendarEvents.filter(e=>e.date===dateKey(selectedCalendarDate)).sort((a,b)=>a.time.localeCompare(b.time));
    if(!entries.length){const empty=document.createElement('p');empty.className='schedule-empty';empty.textContent='Nothing planned yet. Add a little plan for this day ♡';list.append(empty)}
-   entries.forEach(e=>{const row=document.createElement('div');row.className='schedule-row';const dot=document.createElement('span');dot.className='schedule-dot';const time=document.createElement('strong');time.textContent=new Date('2000-01-01T'+e.time).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});const title=document.createElement('span');title.className='schedule-event-title';title.textContent=e.title;const del=document.createElement('button');del.type='button';del.className='schedule-delete';del.textContent='×';del.setAttribute('aria-label','Delete '+e.title);del.addEventListener('click',()=>{calendarEvents=calendarEvents.filter(x=>x.id!==e.id);localStorage.setItem(calendarStoreKey,JSON.stringify(calendarEvents));renderCalendar()});row.append(dot,time,title,del);list.append(row)});
+   entries.forEach(e=>{const row=document.createElement('div');row.className='schedule-row';const dot=document.createElement('span');dot.className='schedule-dot';const time=document.createElement('strong');time.textContent=(e.time?new Date('2000-01-01T'+e.time).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'');const title=document.createElement('span');title.className='schedule-event-title';title.textContent=e.title;const del=document.createElement('button');del.type='button';del.className='schedule-delete';del.textContent='×';del.setAttribute('aria-label','Delete '+e.title);del.addEventListener('click',()=>{calendarEvents=calendarEvents.filter(x=>x.id!==e.id);localStorage.setItem(calendarStoreKey,JSON.stringify(calendarEvents));renderCalendar()});row.append(dot,time,title,del);list.append(row)});
  }
 
  let schedulePageFilter='Today';
@@ -419,7 +425,7 @@
      const row=document.createElement('div');row.className='schedule-row schedule-page-row';
      const date=document.createElement('small');date.className='schedule-page-date';
      const parsed=new Date((e.date||todayKey)+'T12:00:00');date.textContent=prettyDay(parsed);
-     const time=document.createElement('strong');time.textContent=new Date('2000-01-01T'+e.time).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+     const time=document.createElement('strong');time.textContent=(e.time?new Date('2000-01-01T'+e.time).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'');
      const title=document.createElement('span');title.className='schedule-event-title';title.textContent=e.title;
      const del=document.createElement('button');del.type='button';del.className='schedule-delete';del.textContent='×';del.setAttribute('aria-label','Delete '+e.title);
      del.addEventListener('click',()=>{
