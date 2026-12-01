@@ -331,3 +331,5 @@ body.night-mode .feature-screen{background:linear-gradient(180deg,#354e65 0 178p
     padding-right: clamp(48px, 5vw, 96px);
   }
 }
+
+.media-sticker{display:block;object-fit:contain;background:transparent}
