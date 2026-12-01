@@ -1,38 +1,141 @@
-/* Shared Supabase sign-in for Working Life + LifeLog. Publishable key only. */
+/* Shared account UI for Working Life + LifeLog. Public publishable key only. */
 (() => {
-  const SUPABASE_URL = 'https://myfloagvfezyzingzalm.supabase.co';
-  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_bMglm0BEn9zLLYXndSUF2w_QpdpH-Zt';
-  const APP_LABEL = document.documentElement.dataset.appName || (location.pathname.toLowerCase().includes('lifelog') ? 'LifeLog' : 'Working Life');
-  if (!window.supabase || !window.supabase.createClient) { console.error('Supabase JS library did not load.'); return; }
-  const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+  const URL = 'https://myfloagvfezyzingzalm.supabase.co';
+  const KEY = 'sb_publishable_bMglm0BEn9zLLYXndSUF2w_QpdpH-Zt';
+  const APP = location.pathname.toLowerCase().includes('lifelog') ? 'LifeLog' : 'Working Life';
+
+  if (!window.supabase?.createClient) {
+    console.error('Supabase client library is unavailable. Check the CDN connection.');
+    return;
+  }
+  const client = window.supabase.createClient(URL, KEY, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  });
   window.sharedSupabase = client;
-  const style = document.createElement('style');
-  style.textContent = `
-  #sharedAuthLauncher{position:fixed;right:16px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:99990;border:0;border-radius:999px;padding:11px 15px;background:#253b35;color:#fff;font:600 13px system-ui;box-shadow:0 5px 18px #0002}
-  #sharedAuthPanel{position:fixed;inset:0;z-index:99999;background:#1118;display:none;align-items:center;justify-content:center;padding:18px;font-family:system-ui}
-  #sharedAuthPanel.open{display:flex}
-  #sharedAuthCard{width:min(100%,390px);background:#fff;color:#24312d;border-radius:20px;padding:22px;box-shadow:0 16px 50px #0003}
-  #sharedAuthCard h2{margin:0 0 6px;font-size:21px} #sharedAuthCard p{margin:0 0 16px;color:#66736d;font-size:13px;line-height:1.45}
-  #sharedAuthCard label{display:block;font-size:12px;font-weight:650;margin:12px 0 5px}
-  #sharedAuthCard input{box-sizing:border-box;width:100%;padding:12px;border:1px solid #d8dfdb;border-radius:11px;font:15px system-ui;background:#fff;color:#1d2924}
-  #sharedAuthActions{display:flex;gap:8px;margin-top:16px} #sharedAuthActions button{flex:1;border:0;border-radius:11px;padding:12px;font-weight:650;font-size:13px}
-  #sharedAuthLogin{background:#253b35;color:#fff} #sharedAuthSignup{background:#eaf0ec;color:#253b35}
-  #sharedAuthClose{float:right;border:0;background:transparent;font-size:22px;color:#68736d}
-  #sharedAuthStatus{min-height:18px;margin-top:12px;color:#53665d;font-size:12px;overflow-wrap:anywhere}
-  #sharedAuthSignout{display:none;margin-top:12px;width:100%;padding:10px;border:1px solid #d8dfdb;border-radius:10px;background:#fff;color:#394b43}
+
+  const css = document.createElement('style');
+  css.textContent = `
+    #sharedAuthLauncher{position:fixed;right:16px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:99990;border:0;border-radius:999px;padding:11px 15px;background:#29463d;color:#fff;font:600 13px system-ui;box-shadow:0 5px 18px #0002}
+    #sharedAuthPanel{position:fixed;inset:0;z-index:99999;background:#1118;display:none;align-items:center;justify-content:center;padding:18px;font-family:system-ui}
+    #sharedAuthPanel.open{display:flex}
+    #sharedAuthCard{box-sizing:border-box;width:min(100%,390px);max-height:90vh;overflow:auto;background:#fff;color:#24312d;border-radius:20px;padding:22px;box-shadow:0 16px 50px #0003}
+    #sharedAuthCard h2{margin:0 0 6px;font-size:21px}
+    #sharedAuthCard p{margin:0 0 16px;color:#66736d;font-size:13px;line-height:1.45}
+    #sharedAuthCard label{display:block;font-size:12px;font-weight:650;margin:12px 0 5px}
+    #sharedAuthCard input{box-sizing:border-box;width:100%;padding:12px;border:1px solid #d8dfdb;border-radius:11px;font:15px system-ui;background:#fff;color:#1d2924}
+    #sharedAuthActions{display:flex;gap:8px;margin-top:16px}
+    #sharedAuthActions button{flex:1;border:0;border-radius:11px;padding:12px;font-weight:650;font-size:13px}
+    #sharedAuthLogin{background:#29463d;color:#fff}
+    #sharedAuthSignup{background:#eaf0ec;color:#253b35}
+    #sharedAuthClose{float:right;border:0;background:transparent;font-size:22px;color:#68736d}
+    #sharedAuthStatus{min-height:18px;margin-top:12px;color:#53665d;font-size:12px;overflow-wrap:anywhere}
+    #sharedAccountSettings{margin:16px 0;padding:16px;border:1px solid #e7d9cc;border-radius:16px;background:#fffaf5;color:#553d32}
+    #sharedAccountSettings h2{margin:0 0 6px;font-size:18px}
+    #sharedAccountSettings p{margin:5px 0 12px;font-size:13px;overflow-wrap:anywhere}
+    #sharedAccountSettings button{border:0;border-radius:10px;padding:10px 14px;margin:3px 6px 3px 0;font:600 13px system-ui}
+    #sharedAccountSettings .primary{background:#29463d;color:#fff}
+    #sharedAccountSettings .secondary{background:#f0e8df;color:#493a31}
   `;
-  document.head.appendChild(style);
-  const launcher=document.createElement('button'); launcher.id='sharedAuthLauncher'; launcher.type='button'; launcher.textContent='☁ Connect';
-  const panel=document.createElement('div'); panel.id='sharedAuthPanel'; panel.innerHTML=`<section id="sharedAuthCard" role="dialog" aria-modal="true" aria-label="Shared account"><button id="sharedAuthClose" type="button" aria-label="Close">×</button><h2>Connect your apps</h2><p>Use the same account for Working Life and LifeLog. Your existing local records stay on this device until synchronization is added.</p><label for="sharedAuthEmail">Email</label><input id="sharedAuthEmail" type="email" autocomplete="email" placeholder="you@example.com"><label for="sharedAuthPassword">Password</label><input id="sharedAuthPassword" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters"><div id="sharedAuthActions"><button id="sharedAuthLogin" type="button">Sign in</button><button id="sharedAuthSignup" type="button">Create account</button></div><div id="sharedAuthStatus" aria-live="polite"></div><button id="sharedAuthSignout" type="button">Sign out</button></section>`;
-  document.body.append(launcher,panel);
-  const $=id=>document.getElementById(id); const status=t=>$('sharedAuthStatus').textContent=t;
-  launcher.addEventListener('click',()=>panel.classList.add('open')); $('sharedAuthClose').addEventListener('click',()=>panel.classList.remove('open'));
-  panel.addEventListener('click',e=>{if(e.target===panel)panel.classList.remove('open')});
-  function credentials(){const email=$('sharedAuthEmail').value.trim();const password=$('sharedAuthPassword').value;if(!email||!password){status('Enter your email and password.');return null}if(password.length<8){status('Password must be at least 8 characters.');return null}return {email,password}}
-  $('sharedAuthLogin').addEventListener('click',async()=>{const c=credentials();if(!c)return;status('Signing in…');const {error}=await client.auth.signInWithPassword(c);status(error?error.message:'Signed in successfully.');});
-  $('sharedAuthSignup').addEventListener('click',async()=>{const c=credentials();if(!c)return;status('Creating your account…');const {data,error}=await client.auth.signUp({...c,options:{emailRedirectTo:location.href.split('#')[0]}});status(error?error.message:(data.session?'Account created and signed in.':'Check your email to confirm your account, then return here to sign in.'));});
-  $('sharedAuthSignout').addEventListener('click',async()=>{const {error}=await client.auth.signOut();status(error?error.message:'Signed out.');});
-  client.auth.getSession().then(({data})=>update(data.session));
-  client.auth.onAuthStateChange((_event,session)=>update(session));
-  function update(session){const email=session?.user?.email;launcher.textContent=email?'☁ '+email:'☁ Connect';$('sharedAuthSignout').style.display=email?'block':'none';if(email)status('Connected as '+email);window.dispatchEvent(new CustomEvent('shared-auth-change',{detail:{session,app:APP_LABEL}}));}
+  document.head.appendChild(css);
+
+  const launcher = document.createElement('button');
+  launcher.id = 'sharedAuthLauncher';
+  launcher.type = 'button';
+  launcher.textContent = '☁ Shared account';
+  const panel = document.createElement('div');
+  panel.id = 'sharedAuthPanel';
+  panel.innerHTML = `
+    <section id="sharedAuthCard" role="dialog" aria-modal="true" aria-label="Shared account">
+      <button id="sharedAuthClose" type="button" aria-label="Close">×</button>
+      <h2>Working Life + LifeLog</h2>
+      <p>Use the same account in both apps. Your existing local records are not changed by signing in.</p>
+      <label for="sharedAuthEmail">Email</label>
+      <input id="sharedAuthEmail" type="email" autocomplete="email" placeholder="you@example.com">
+      <label for="sharedAuthPassword">Password</label>
+      <input id="sharedAuthPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Your password">
+      <div id="sharedAuthActions">
+        <button id="sharedAuthLogin" type="button">Sign in</button>
+        <button id="sharedAuthSignup" type="button">Create account</button>
+      </div>
+      <div id="sharedAuthStatus" aria-live="polite"></div>
+    </section>`;
+  document.body.append(launcher, panel);
+  const $ = id => document.getElementById(id);
+  const say = message => { $('sharedAuthStatus').textContent = message; };
+  const open = () => { panel.classList.add('open'); say(''); };
+  const close = () => panel.classList.remove('open');
+  launcher.addEventListener('click', open);
+  $('sharedAuthClose').addEventListener('click', close);
+  panel.addEventListener('click', e => { if (e.target === panel) close(); });
+
+  function getCredentials() {
+    const email = $('sharedAuthEmail').value.trim();
+    const password = $('sharedAuthPassword').value;
+    if (!email || !password) { say('Enter your email and password.'); return null; }
+    if (password.length < 8) { say('Password must be at least 8 characters.'); return null; }
+    return { email, password };
+  }
+  $('sharedAuthLogin').addEventListener('click', async () => {
+    const credentials = getCredentials(); if (!credentials) return;
+    say('Signing in…');
+    const { error } = await client.auth.signInWithPassword(credentials);
+    say(error ? error.message : 'Signed in successfully.');
+  });
+  $('sharedAuthSignup').addEventListener('click', async () => {
+    const credentials = getCredentials(); if (!credentials) return;
+    say('Creating account…');
+    const { data, error } = await client.auth.signUp({
+      ...credentials, options: { emailRedirectTo: location.href.split('#')[0] }
+    });
+    say(error ? error.message : (data.session ? 'Account created and signed in.' : 'Check your email to confirm your account, then sign in.'));
+  });
+
+  function settingsHost() {
+    return APP === 'LifeLog'
+      ? document.querySelector('#page-settings')
+      : document.querySelector('#settingsScreen');
+  }
+  function ensureSettingsCard(session) {
+    const host = settingsHost();
+    if (!host) return;
+    let card = document.getElementById('sharedAccountSettings');
+    if (!card) {
+      card = document.createElement('section');
+      card.id = 'sharedAccountSettings';
+      card.innerHTML = `<h2>Shared account</h2>
+        <p id="sharedAccountSettingsStatus">Checking sign-in status…</p>
+        <button type="button" class="primary" id="sharedAccountSettingsLogin">Sign in / Create account</button>
+        <button type="button" class="secondary" id="sharedAccountSettingsLogout" hidden>Sign out</button>`;
+      host.appendChild(card);
+      $('sharedAccountSettingsLogin').addEventListener('click', open);
+      $('sharedAccountSettingsLogout').addEventListener('click', async () => {
+        $('sharedAccountSettingsStatus').textContent = 'Signing out…';
+        const { error } = await client.auth.signOut();
+        if (error) $('sharedAccountSettingsStatus').textContent = error.message;
+      });
+    } else if (card.parentElement !== host) {
+      host.appendChild(card);
+    }
+    const email = session?.user?.email;
+    $('sharedAccountSettingsStatus').textContent = email
+      ? 'Signed in as ' + email
+      : 'Not signed in. Sign in to use your account in both apps.';
+    $('sharedAccountSettingsLogin').textContent = email ? 'Manage account' : 'Sign in / Create account';
+    $('sharedAccountSettingsLogout').hidden = !email;
+  }
+  function update(session) {
+    const email = session?.user?.email;
+    launcher.textContent = email ? '☁ ' + email : '☁ Connect';
+    ensureSettingsCard(session);
+    window.dispatchEvent(new CustomEvent('shared-auth-change', { detail: { session, app: APP } }));
+  }
+  client.auth.getSession().then(({ data, error }) => {
+    if (error) console.error(error);
+    update(data?.session || null);
+  });
+  client.auth.onAuthStateChange((_event, session) => update(session));
+  new MutationObserver(() => ensureSettingsCard(window.__sharedSession || null))
+    .observe(document.body, { childList: true, subtree: true });
+  client.auth.getSession().then(({ data }) => { window.__sharedSession = data?.session || null; ensureSettingsCard(window.__sharedSession); });
+  client.auth.onAuthStateChange((_event, session) => { window.__sharedSession = session; ensureSettingsCard(session); });
 })();
