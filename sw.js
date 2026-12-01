@@ -1,10 +1,10 @@
-const CACHE_NAME = "working-life-startup-recovery-v1";
+const CACHE_NAME = "learning-life-tablet-fullwidth-fix3";
 
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
-  "./app.js", "./supabase-auth.js",
+  "./app.js",
   "./manifest.webmanifest",
   "./assets/Icons/icon-192.png",
   "./assets/Icons/icon-512.png"
