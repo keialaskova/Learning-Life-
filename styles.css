@@ -550,3 +550,22 @@ body.night-mode #bibleScreen .bible-api-note{color:#d5c5b8}
 .update-history-list li strong{display:block}
 .update-history-list li p{margin:4px 0 0;color:var(--muted,#777);font-size:.9rem;line-height:1.5}
 .update-history-card small{display:block;color:var(--muted,#777);font-size:.78rem;line-height:1.45}
+
+/* Appearance system: Light, Dark, and Original */
+body.light-mode{--theme-bg:#f4f6f8;--theme-surface:#ffffff;--theme-text:#263442;--theme-muted:#667585;--theme-line:#dce3e9;background:#f4f6f8;color:#263442}
+body.light-mode .app-frame{background:#f4f6f8;color:#263442}
+body.light-mode .screen:not(.welcome-screen):not(.loading-screen){background:#f4f6f8;color:#263442}
+body.light-mode .feature-screen{background:linear-gradient(180deg,#eaf1f6 0 178px,#f4f6f8 178px,#f4f6f8 100%);color:#263442}
+body.light-mode .feature-header{background:linear-gradient(180deg,#eaf1f6,#f4f6f8)}
+body.light-mode .feature-panel,body.light-mode .simple-row,body.light-mode .journal-card,body.light-mode .bible-card,body.light-mode .about-card,body.light-mode .report-tile{background:#fff;border-color:#dce3e9;color:#263442}
+body.light-mode input,body.light-mode select,body.light-mode textarea{background:#fff;color:#263442;border-color:#cbd5df}
+body.night-mode{background:#111820!important;color:#edf2f7!important;color-scheme:dark}
+body.night-mode .app-frame{background:#111820!important;color:#edf2f7!important}
+body.night-mode .screen:not(.welcome-screen):not(.loading-screen),body.night-mode .dashboard-screen,body.night-mode .dashboard{background:#111820!important;color:#edf2f7!important}
+body.night-mode .top-banner,body.night-mode .feature-header{background:linear-gradient(180deg,#1c2936,#202b36)!important;color:#edf2f7!important}
+body.night-mode .tasks-card,body.night-mode .reminder-card,body.night-mode .stat-card,body.night-mode .feature-panel,body.night-mode .simple-row,body.night-mode .journal-card,body.night-mode .bible-card,body.night-mode .about-card,body.night-mode .report-tile,body.night-mode .settings-card{background:#202b36!important;border-color:#3a4856!important;color:#edf2f7!important}
+body.night-mode h1,body.night-mode h2,body.night-mode h3,body.night-mode p,body.night-mode label,body.night-mode .task-row,body.night-mode .setting-row,body.night-mode .feature-panel *{color:inherit}
+body.night-mode input,body.night-mode select,body.night-mode textarea{background:#17212b!important;color:#edf2f7!important;border-color:#465563!important}
+body.night-mode .bottom-nav,body.night-mode .nav,body.night-mode .bottom-navigation{background:#1a2530!important;border-color:#3a4856!important;color:#edf2f7!important}
+body.night-mode button{color:inherit}
+body.original-mode{color-scheme:light}
