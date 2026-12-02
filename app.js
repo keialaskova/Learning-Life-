@@ -419,14 +419,47 @@
  moneyEl('saveBibleOffline').addEventListener('click',async()=>{if(!bibleCurrentPassage)return;try{const version=currentBibleVersion();const key=bibleCurrentCacheKey||bibleCurrentPassage.offlineKey;if(!key)throw new Error('Open a Bible passage first so it can be saved.');const record={...bibleCurrentPassage,key,version,savedAt:new Date().toISOString()};await bibleOfflinePut(record);bibleCurrentOfflineKey=key;bibleCurrentCacheKey=key;bibleStatus('This passage is saved for offline reading ♡');setBibleReaderButtons()}catch(error){bibleStatus(error.message||'Could not save this passage offline.',true)}});
  moneyEl('removeBibleOffline').addEventListener('click',async()=>{if(!bibleCurrentOfflineKey)return;try{await bibleOfflineDelete(bibleCurrentOfflineKey);bibleStatus('Offline copy removed.');bibleCurrentOfflineKey=null;setBibleReaderButtons()}catch(error){bibleStatus(error.message||'Could not remove offline copy.',true)}});
 
- function loadSettings(){moneyEl('settingsName').value=localStorage.getItem('learningLifeName')||'';moneyEl('themeSetting').value=localStorage.getItem('learningLifeTheme')||'light';moneyEl('textSizeSetting').value=localStorage.getItem('learningLifeTextSize')||'normal';moneyEl('bibleVersionSetting').value=localStorage.getItem('learningLifeBibleVersion')||'kjv'}
- function applyPreferences(){const theme=localStorage.getItem('learningLifeTheme')||'light';document.body.classList.toggle('night-mode',theme==='dark');document.body.classList.toggle('light-mode',theme==='light');document.body.classList.toggle('original-mode',theme==='original');document.body.dataset.theme=theme;document.body.classList.toggle('large-text',localStorage.getItem('learningLifeTextSize')==='large')}
+ function loadSettings(){
+   const name=moneyEl('settingsName'),theme=moneyEl('themeSetting'),textSize=moneyEl('textSizeSetting'),bible=moneyEl('bibleVersionSetting');
+   if(name)name.value=localStorage.getItem('learningLifeName')||'';
+   const savedTheme=localStorage.getItem('learningLifeTheme')||'light';
+   if(theme)theme.value=['light','dark','original'].includes(savedTheme)?savedTheme:'light';
+   if(textSize)textSize.value=localStorage.getItem('learningLifeTextSize')||'normal';
+   if(bible)bible.value=localStorage.getItem('learningLifeBibleVersion')||'kjv';
+ }
+ function applyPreferences(){
+   const saved=localStorage.getItem('learningLifeTheme')||'light';
+   const theme=['light','dark','original'].includes(saved)?saved:'light';
+   document.body.classList.toggle('night-mode',theme==='dark');
+   document.body.classList.toggle('light-mode',theme==='light');
+   document.body.classList.toggle('original-mode',theme==='original');
+   document.body.dataset.theme=theme;
+   document.body.classList.toggle('large-text',localStorage.getItem('learningLifeTextSize')==='large');
+   const themeColor=document.querySelector('meta[name="theme-color"]');
+   if(themeColor)themeColor.content=theme==='dark'?'#111820':theme==='light'?'#f4f6f8':'#a9def7';
+ }
  applyPreferences();
  moneyEl('addHabit').addEventListener('click',()=>{const title=prompt('What habit would you like to build?');if(!title||!title.trim())return;habitsData.push({id:Date.now(),title:title.trim(),doneDates:[]});writeArray(extraKeys.habit,habitsData);renderHabits()});
  moneyEl('addReminder').addEventListener('click',()=>{const title=prompt('Reminder:');if(!title||!title.trim())return;const date=prompt('Date (YYYY-MM-DD), or leave blank:','')||'';const time=prompt('Time (e.g. 8:00 AM), or leave blank:','')||'';remindersData.push({id:Date.now(),title:title.trim(),date:date.trim(),time:time.trim(),done:false});writeArray(extraKeys.reminders,remindersData);renderReminders()});
  document.querySelectorAll('[data-reminder-filter]').forEach(b=>b.addEventListener('click',()=>{reminderFilter=b.dataset.reminderFilter;document.querySelectorAll('[data-reminder-filter]').forEach(x=>x.classList.toggle('active',x===b));renderReminders()}));
  moneyEl('addJournal').addEventListener('click',()=>{const title=prompt('Entry title:');if(!title||!title.trim())return;const body=prompt('Write about your day:');if(body===null)return;journalData.push({id:Date.now(),title:title.trim(),body:body.trim(),date:new Date().toLocaleDateString(),createdAt:Date.now()});writeArray(extraKeys.journal,journalData);renderJournal()});
- moneyEl('saveSettings').addEventListener('click',()=>{const name=moneyEl('settingsName').value.trim();if(name){localStorage.setItem('learningLifeName',name);const hour=new Date().getHours(),greeting=hour<12?'Good morning':hour<18?'Good afternoon':'Good evening';moneyEl('greeting').innerHTML=`${greeting}, ${escapeHtml(name)}! <span>♡</span>`}localStorage.setItem('learningLifeTheme',moneyEl('themeSetting').value);localStorage.setItem('learningLifeTextSize',moneyEl('textSizeSetting').value);localStorage.setItem('learningLifeBibleVersion',moneyEl('bibleVersionSetting').value||'kjv');applyPreferences();moneyEl('settingsStatus').textContent='Settings saved ♡';refreshBibleVersionLabels();refreshBibleDailyVerse()});
+ const themeControl=moneyEl('themeSetting');
+ if(themeControl)themeControl.addEventListener('change',()=>{
+   const selected=['light','dark','original'].includes(themeControl.value)?themeControl.value:'light';
+   localStorage.setItem('learningLifeTheme',selected);
+   applyPreferences();
+   const status=moneyEl('settingsStatus');if(status)status.textContent='Appearance saved ♡';
+ });
+ moneyEl('saveSettings').addEventListener('click',()=>{
+   const name=moneyEl('settingsName').value.trim();
+   if(name){localStorage.setItem('learningLifeName',name);const hour=new Date().getHours(),greeting=hour<12?'Good morning':hour<18?'Good afternoon':'Good evening';moneyEl('greeting').innerHTML=`${greeting}, ${escapeHtml(name)}! <span>♡</span>`}
+   const selected=['light','dark','original'].includes(themeControl?.value)?themeControl.value:'light';
+   localStorage.setItem('learningLifeTheme',selected);
+   localStorage.setItem('learningLifeTextSize',moneyEl('textSizeSetting').value);
+   localStorage.setItem('learningLifeBibleVersion',moneyEl('bibleVersionSetting').value||'kjv');
+   applyPreferences();moneyEl('settingsStatus').textContent='Settings saved ♡';refreshBibleVersionLabels();refreshBibleDailyVerse()
+ });
+ window.addEventListener('storage',event=>{if(event.key==='learningLifeTheme'||event.key==='learningLifeTextSize')applyPreferences()});
  moneyEl('newVerse').addEventListener('click',()=>{const current=Number(sessionStorage.getItem('learningLifeBibleVerseIndex')||0);showBibleVerse((current+1)%bibleVerses.length)});
  moneyEl('readDailyVerse').addEventListener('click',()=>{const index=Number(sessionStorage.getItem('learningLifeBibleVerseIndex')||0);openBibleReader(bibleVerses[index]?.[1]||'Psalm 46:10')});
  function changeSavings(sign){const raw=prompt(sign>0?'Amount to save (₱):':'Amount to withdraw (₱):');if(raw===null)return;const amount=Number(raw);if(!(amount>0)){alert('Enter an amount greater than zero.');return}const current=savingsData.reduce((n,x)=>n+Number(x.amount||0),0);if(sign<0&&amount>current){alert('You cannot withdraw more than your recorded savings.');return}const note=prompt('Short description:','Savings')|| (sign>0?'Savings deposit':'Withdrawal');savingsData.push({id:Date.now(),amount:sign*amount,note:note.trim(),date:todayISO()});writeArray(extraKeys.savings,savingsData);renderSavings();moneyEl('savingsTotal').textContent=peso(savingsData.reduce((n,x)=>n+Number(x.amount||0),0))}

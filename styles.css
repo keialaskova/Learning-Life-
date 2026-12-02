@@ -569,3 +569,71 @@ body.night-mode input,body.night-mode select,body.night-mode textarea{background
 body.night-mode .bottom-nav,body.night-mode .nav,body.night-mode .bottom-navigation{background:#1a2530!important;border-color:#3a4856!important;color:#edf2f7!important}
 body.night-mode button{color:inherit}
 body.original-mode{color-scheme:light}
+
+/* Working Life v6 appearance engine: palettes cover every app page; media and stickers remain untouched. */
+body[data-theme="light"] {
+  color-scheme: light;
+  --wl-page: #f4f6f8; --wl-surface: #ffffff; --wl-surface-2: #edf1f5;
+  --wl-text: #263442; --wl-muted: #667585; --wl-border: #dce3e9;
+  background: var(--wl-page) !important; color: var(--wl-text) !important;
+}
+body[data-theme="light"] .app-frame,
+body[data-theme="light"] .dashboard-screen,
+body[data-theme="light"] .dashboard,
+body[data-theme="light"] .screen:not(.welcome-screen):not(.loading-screen),
+body[data-theme="light"] .calendar-screen,
+body[data-theme="light"] .money-screen,
+body[data-theme="light"] .feature-screen {
+  background: var(--wl-page) !important; color: var(--wl-text) !important;
+}
+body[data-theme="light"] .top-banner,
+body[data-theme="light"] .feature-header,
+body[data-theme="light"] .calendar-header,
+body[data-theme="light"] .money-header {
+  background: var(--wl-surface-2) !important; color: var(--wl-text) !important;
+}
+body[data-theme="light"] :is(.tasks-card,.reminder-card,.stat-card,.home-overview-card,.feature-panel,.simple-row,.journal-card,.bible-card,.about-card,.report-tile,.settings-card,.more-card,.calendar-month-card,.day-schedule-card,.debt-card,.health-panel,.health-history-card,.schedule-page-card,.note-card,.wallet-list,.transaction-list,.summary-tile,.savings-total-card) {
+  background: var(--wl-surface) !important; color: var(--wl-text) !important; border-color: var(--wl-border) !important;
+}
+body[data-theme="light"] :is(.simple-row-details,.simple-row-title,.feature-panel h2,.feature-panel h3,.journal-card h2,.journal-card p,.bible-card h2,.about-card h2,.report-tile strong,.setting-row b,.wallet-name,.wallet-balance,.calendar-month-card h2,.day-schedule-card h2,.schedule-row,.task-row,.home-overview-card h3,.debt-card,.note-card,.health-history-card) { color: var(--wl-text) !important; }
+body[data-theme="light"] :is(.feature-screen p,.feature-screen small,.simple-row-meta,.setting-row small,.money-hint,.transaction-info small,.weekday-row) { color: var(--wl-muted) !important; }
+body[data-theme="light"] input,
+body[data-theme="light"] select,
+body[data-theme="light"] textarea { color: var(--wl-text) !important; background: var(--wl-surface) !important; border-color: #cbd5df !important; color-scheme: light; }
+body[data-theme="light"] .bottom-nav { background: var(--wl-surface) !important; color: var(--wl-text) !important; border-color: var(--wl-border) !important; }
+
+body[data-theme="dark"] {
+  color-scheme: dark;
+  --wl-page: #111820; --wl-surface: #202b36; --wl-surface-2: #1a2530;
+  --wl-text: #edf2f7; --wl-muted: #b4c0cc; --wl-border: #3a4856;
+  background: var(--wl-page) !important; color: var(--wl-text) !important;
+}
+body[data-theme="dark"] .app-frame,
+body[data-theme="dark"] .dashboard-screen,
+body[data-theme="dark"] .dashboard,
+body[data-theme="dark"] .screen:not(.welcome-screen):not(.loading-screen),
+body[data-theme="dark"] .calendar-screen,
+body[data-theme="dark"] .money-screen,
+body[data-theme="dark"] .feature-screen {
+  background: var(--wl-page) !important; color: var(--wl-text) !important;
+}
+body[data-theme="dark"] .top-banner,
+body[data-theme="dark"] .feature-header,
+body[data-theme="dark"] .calendar-header,
+body[data-theme="dark"] .money-header {
+  background: var(--wl-surface-2) !important; color: var(--wl-text) !important;
+}
+body[data-theme="dark"] :is(.tasks-card,.reminder-card,.stat-card,.home-overview-card,.feature-panel,.simple-row,.journal-card,.bible-card,.about-card,.report-tile,.settings-card,.more-card,.calendar-month-card,.day-schedule-card,.debt-card,.health-panel,.health-history-card,.schedule-page-card,.note-card,.wallet-list,.transaction-list,.summary-tile,.savings-total-card) {
+  background: var(--wl-surface) !important; color: var(--wl-text) !important; border-color: var(--wl-border) !important;
+}
+body[data-theme="dark"] :is(.simple-row-details,.simple-row-title,.feature-panel h2,.feature-panel h3,.journal-card h2,.journal-card p,.bible-card h2,.about-card h2,.report-tile strong,.setting-row b,.wallet-name,.wallet-balance,.calendar-month-card h2,.day-schedule-card h2,.schedule-row,.task-row,.home-overview-card h3,.debt-card,.note-card,.health-history-card,.weekday-row,.calendar-day) { color: var(--wl-text) !important; }
+body[data-theme="dark"] :is(.feature-screen p,.feature-screen small,.simple-row-meta,.setting-row small,.money-hint,.transaction-info small,.weekday-row) { color: var(--wl-muted) !important; }
+body[data-theme="dark"] input,
+body[data-theme="dark"] select,
+body[data-theme="dark"] textarea { color: var(--wl-text) !important; background: #17212b !important; border-color: #465563 !important; color-scheme: dark; }
+body[data-theme="dark"] .bottom-nav { background: var(--wl-surface-2) !important; color: var(--wl-text) !important; border-color: var(--wl-border) !important; }
+body[data-theme="dark"] .calendar-day.blank { color: transparent !important; }
+body[data-theme="dark"] .calendar-day.selected { color: #ffffff !important; }
+
+/* Original restores the app's original beach palette. No media, sticker, or animation nodes are hidden. */
+body[data-theme="original"] { color-scheme: light; }

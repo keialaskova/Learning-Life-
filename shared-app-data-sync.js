@@ -14,7 +14,7 @@
   }
 
   const WORKING_LIFE_KEYS = [
-    'learningLifeName', 'learningLifeTheme', 'learningLifeTextSize',
+    'learningLifeName', 'learningLifeTextSize',
     'learningLifeMoneyV1', 'learningLifeDebtTrackerV1',
     'learningLifeNotesV1', 'learningLifeGoalsV1', 'learningLifeTasksV1',
     'learningLifeHabitsV1', 'learningLifeRemindersV1', 'learningLifeJournalV1',
