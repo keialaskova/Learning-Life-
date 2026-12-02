@@ -637,3 +637,71 @@ body[data-theme="dark"] .calendar-day.selected { color: #ffffff !important; }
 
 /* Original restores the app's original beach palette. No media, sticker, or animation nodes are hidden. */
 body[data-theme="original"] { color-scheme: light; }
+
+
+/* v7: Dark theme clarity refinement — color/contrast only; preserve all artwork and animation. */
+body[data-theme="dark"] {
+  --wl-page: #101820;
+  --wl-surface: #1c2934;
+  --wl-surface-2: #22313e;
+  --wl-text: #f7f4f0;
+  --wl-muted: #c4cbd2;
+  --wl-border: #465563;
+  color-scheme: dark;
+}
+body[data-theme="dark"] .top-banner,
+body[data-theme="dark"] .top-banner *,
+body[data-theme="dark"] .feature-header,
+body[data-theme="dark"] .feature-header *,
+body[data-theme="dark"] .dashboard-header,
+body[data-theme="dark"] .dashboard-header * {
+  color: #fffaf5 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+  filter: none !important;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+}
+body[data-theme="dark"] .top-banner h1,
+body[data-theme="dark"] .top-banner .app-title,
+body[data-theme="dark"] .feature-header h1 {
+  color: #fffaf5 !important;
+  font-weight: 850 !important;
+  letter-spacing: .01em;
+  text-shadow: 0 1px 0 rgba(0,0,0,.18) !important;
+}
+body[data-theme="dark"] .top-banner time,
+body[data-theme="dark"] .top-banner .date,
+body[data-theme="dark"] .top-banner .clock,
+body[data-theme="dark"] .feature-header p {
+  color: #e8d6c8 !important;
+  opacity: 1 !important;
+}
+body[data-theme="dark"] .top-banner img,
+body[data-theme="dark"] .feature-header img,
+body[data-theme="dark"] .sticker,
+body[data-theme="dark"] .sticker img,
+body[data-theme="dark"] .animation,
+body[data-theme="dark"] video,
+body[data-theme="dark"] .hero-media,
+body[data-theme="dark"] .hero-media img {
+  opacity: 1 !important;
+  filter: none !important;
+  mix-blend-mode: normal !important;
+}
+body[data-theme="dark"] .home-overview-card,
+body[data-theme="dark"] .tasks-card,
+body[data-theme="dark"] .stat-card,
+body[data-theme="dark"] .schedule-card,
+body[data-theme="dark"] .today-card {
+  background: #1c2934 !important;
+  border: 1px solid #465563 !important;
+  box-shadow: 0 5px 18px rgba(0,0,0,.20) !important;
+}
+body[data-theme="dark"] .home-overview-card *,
+body[data-theme="dark"] .tasks-card *,
+body[data-theme="dark"] .stat-card *,
+body[data-theme="dark"] .schedule-card *,
+body[data-theme="dark"] .today-card * {
+  opacity: 1;
+}
