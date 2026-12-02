@@ -539,3 +539,14 @@ body.night-mode #bibleScreen .bible-subpage input,body.night-mode #bibleScreen .
 
 #bibleScreen .bible-api-note{font-size:10px;color:#9b8572;line-height:1.45;margin:6px 0 0}
 body.night-mode #bibleScreen .bible-api-note{color:#d5c5b8}
+
+/* Update history */
+.update-history-card{margin-top:18px;text-align:left}
+.update-history-card h2,.update-history-card h3{margin:0 0 8px}
+.update-history-card>p{color:var(--muted,#777);font-size:.92rem}
+.update-history-list{padding-left:1.35rem;margin:14px 0}
+.update-history-list li{padding:0 0 14px 4px}
+.update-history-list li::marker{font-weight:700}
+.update-history-list li strong{display:block}
+.update-history-list li p{margin:4px 0 0;color:var(--muted,#777);font-size:.9rem;line-height:1.5}
+.update-history-card small{display:block;color:var(--muted,#777);font-size:.78rem;line-height:1.45}
