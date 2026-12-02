@@ -16,7 +16,7 @@
     return;
   }
   const client = window.supabase.createClient(URL, KEY, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    auth: { storageKey: 'working_life_auth_v1', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
   window.sharedSupabase = client;
 
