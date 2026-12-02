@@ -20,7 +20,9 @@
     'learningLifeHabitsV1', 'learningLifeRemindersV1', 'learningLifeJournalV1',
     'learningLifeSavings', 'learningLifeSavingsTotal',
     'learningLifeCalendarEventsV1', 'learningLifeHealthLogsV1',
-    'learningLifeBibleVerseDay', 'learningLifeBibleVerseIndex'
+    'learningLifeBibleVerseDay', 'learningLifeBibleVerseIndex',
+    'learningLifeBibleReflectionsV1', 'learningLifeBiblePrayersV1',
+    'learningLifeBibleSavedVersesV1', 'learningLifeBiblePlanV1'
   ];
   const KEYS = APP_ID === 'lifelog' ? ['lifelog_v1_data'] : WORKING_LIFE_KEYS;
   const KEY_SET = new Set(KEYS);

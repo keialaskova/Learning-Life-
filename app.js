@@ -332,8 +332,38 @@
    ['The LORD is good to all: and his tender mercies are over all his works.','Psalm 145:9'],
    ['Fear thou not; for I am with thee: be not dismayed; for I am thy God.','Isaiah 41:10']
  ];
- function renderBible(){const day=Math.floor(Date.now()/86400000);let index=day%bibleVerses.length;const saved=Number(sessionStorage.getItem('learningLifeBibleVerseIndex'));if(Number.isInteger(saved)&&saved>=0&&saved<bibleVerses.length&&sessionStorage.getItem('learningLifeBibleVerseDay')===String(day))index=saved;showBibleVerse(index)}
+ function renderBible(){const day=Math.floor(Date.now()/86400000);let index=day%bibleVerses.length;const saved=Number(sessionStorage.getItem('learningLifeBibleVerseIndex'));if(Number.isInteger(saved)&&saved>=0&&saved<bibleVerses.length&&sessionStorage.getItem('learningLifeBibleVerseDay')===String(day))index=saved;showBibleVerse(index);renderBibleLists()}
  function showBibleVerse(index){moneyEl('dailyVerseText').textContent='“'+bibleVerses[index][0]+'”';moneyEl('dailyVerseReference').textContent=bibleVerses[index][1];sessionStorage.setItem('learningLifeBibleVerseIndex',String(index));sessionStorage.setItem('learningLifeBibleVerseDay',String(Math.floor(Date.now()/86400000)))}
+
+ const bibleReflectionKey='learningLifeBibleReflectionsV1';
+ const biblePrayerKey='learningLifeBiblePrayersV1';
+ const bibleSavedKey='learningLifeBibleSavedVersesV1';
+ const biblePlanKey='learningLifeBiblePlanV1';
+ const bibleReadingPlan=[
+  ['Day 1','Psalm 23','Trust and guidance'],
+  ['Day 2','Proverbs 3:1–6','Trusting God in daily choices'],
+  ['Day 3','Matthew 6:25–34','Worry and daily needs'],
+  ['Day 4','Luke 10:25–37','Showing kindness to others'],
+  ['Day 5','John 15:1–8','Growing in faith'],
+  ['Day 6','Philippians 4:4–9','Peace and gratitude'],
+  ['Day 7','Romans 12:9–18','Living with love']
+ ];
+ function bibleReadArray(key){try{const v=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(v)?v:[]}catch{return []}}
+ function bibleWriteArray(key,value){localStorage.setItem(key,JSON.stringify(value))}
+ function bibleSafe(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+ function renderBibleLists(){
+  const reflections=bibleReadArray(bibleReflectionKey),prayers=bibleReadArray(biblePrayerKey),saved=bibleReadArray(bibleSavedKey),plan=bibleReadArray(biblePlanKey);
+  const fill=(id,rows,kind)=>{const host=moneyEl(id);if(!host)return;host.innerHTML='';if(!rows.length){host.innerHTML='<p class="bible-helper">Nothing saved here yet.</p>';return}
+   rows.slice().reverse().forEach(row=>{const item=document.createElement('div');item.className='bible-entry';const body=document.createElement('div');body.textContent=row.text||row.verse||'';item.append(body);const meta=document.createElement('small');meta.textContent=row.reference?row.reference+' · '+(row.date||''):row.date||'';item.append(meta);const del=document.createElement('button');del.type='button';del.textContent='Delete';del.addEventListener('click',()=>{const next=bibleReadArray(kind).filter(x=>x.id!==row.id);bibleWriteArray(kind,next);renderBibleLists()});item.append(del);host.append(item)})
+  };
+  fill('bibleReflectionList',reflections,bibleReflectionKey);fill('biblePrayerList',prayers,biblePrayerKey);fill('bibleSavedVerses',saved,bibleSavedKey);
+  const planHost=moneyEl('bibleReadingPlan');if(planHost){planHost.innerHTML='';bibleReadingPlan.forEach((entry,i)=>{const row=document.createElement('div');row.className='bible-plan-row';const label=document.createElement('label');const cb=document.createElement('input');cb.type='checkbox';cb.checked=plan.includes(i);cb.addEventListener('change',()=>{const current=bibleReadArray(biblePlanKey);const next=cb.checked?[...new Set([...current,i])]:current.filter(x=>x!==i);bibleWriteArray(biblePlanKey,next);});const span=document.createElement('span');span.textContent=entry[0]+' · '+entry[1]+' — '+entry[2];label.append(cb,span);row.append(label);planHost.append(row)})}
+ }
+ function saveBibleEntry(inputId,key,statusId,emptyMessage){const input=moneyEl(inputId),status=moneyEl(statusId);const text=(input?.value||'').trim();if(!text){if(status)status.textContent=emptyMessage;return}const rows=bibleReadArray(key);rows.push({id:String(Date.now())+'-'+Math.random().toString(36).slice(2,7),text,date:new Date().toLocaleDateString()});bibleWriteArray(key,rows);input.value='';if(status)status.textContent='Saved ♡';renderBibleLists()}
+ function saveCurrentBibleVerse(){const index=Number(sessionStorage.getItem('learningLifeBibleVerseIndex')||0);const verse=bibleVerses[index];if(!verse)return;const rows=bibleReadArray(bibleSavedKey);if(rows.some(x=>x.reference===verse[1]&&x.verse===verse[0])){moneyEl('bibleVerseStatus').textContent='This verse is already saved.';return}rows.push({id:String(Date.now()),verse:verse[0],reference:verse[1],date:new Date().toLocaleDateString()});bibleWriteArray(bibleSavedKey,rows);moneyEl('bibleVerseStatus').textContent='Verse saved ♡';renderBibleLists()}
+ moneyEl('saveBibleVerse').addEventListener('click',saveCurrentBibleVerse);
+ moneyEl('saveBibleReflection').addEventListener('click',()=>saveBibleEntry('bibleReflectionInput',bibleReflectionKey,'bibleReflectionStatus','Write a reflection first.'));
+ moneyEl('saveBiblePrayer').addEventListener('click',()=>saveBibleEntry('biblePrayerInput',biblePrayerKey,'biblePrayerStatus','Write a prayer first.'));
  function loadSettings(){moneyEl('settingsName').value=localStorage.getItem('learningLifeName')||'';moneyEl('themeSetting').value=localStorage.getItem('learningLifeTheme')||'light';moneyEl('textSizeSetting').value=localStorage.getItem('learningLifeTextSize')||'normal'}
  function applyPreferences(){document.body.classList.toggle('night-mode',localStorage.getItem('learningLifeTheme')==='dark');document.body.classList.toggle('large-text',localStorage.getItem('learningLifeTextSize')==='large')}
  applyPreferences();
