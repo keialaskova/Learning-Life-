@@ -351,7 +351,7 @@
         <div class="setting-row"><span><b>Text size</b><small>Adjust reading comfort</small></span><select id="textSizeSetting"><option value="normal">Normal</option><option value="large">Large</option></select></div>
         <button id="saveSettings" class="settings-save" type="button">Save settings</button><p id="settingsStatus" class="settings-status" aria-live="polite"></p>
       </section>
-      <section class="settings-card" style="margin:16px 0;padding:16px;border:1px solid #e7d9cc;border-radius:16px;background:#fffaf5;color:#553d32"><h2>Reset options</h2><p>Reset appearance preferences without deleting money records, tasks, notes, photos, or videos.</p><button type="button" id="resetWorkingLifeSettings" class="secondary">Reset app settings</button><button type="button" id="resetBothAppSettings" class="secondary">Reset both apps' settings</button><p id="resetSettingsStatus" aria-live="polite"></p></section>
+      <section class="settings-card" style="margin:16px 0;padding:16px;border:1px solid #e7d9cc;border-radius:16px;background:#fffaf5;color:#553d32"><h2>Reset data</h2><p>Delete this account's records from the cloud and connected devices. Your sign-in and app preferences are kept. You must verify your password and type RESET.</p><button type="button" id="resetWorkingLifeSettings" class="secondary">Reset Working Life data</button><button type="button" id="resetBothAppSettings" class="secondary">Reset both apps' data</button><p id="resetSettingsStatus" aria-live="polite"></p></section>
     </main>
 
     <main id="bibleScreen" class="feature-screen hidden" aria-label="Bible">
@@ -396,11 +396,11 @@
     <nav class="bottom-nav" aria-label="Main navigation"><button class="nav-item active" data-page="home" type="button"><span>⌂</span><b>Home</b></button><button class="nav-item" data-page="calendar" type="button"><span>▦</span><b>Calendar</b></button><button class="nav-item" data-page="money" type="button"><span>＄</span><b>Money</b></button><button class="nav-item" data-page="more" type="button"><span>▦</span><b>More</b></button></nav>
   </section>
 </div>
-<script src="app.js?v=20261202-account-v2"></script>
+<script src="app.js?v=20261202-reset-v4"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-auth.js?v=20261202-account-v2"></script>
-<script src="shared-money-sync.js?v=20261202-account-v2"></script>
-<script src="shared-app-data-sync.js?v=20261202-account-v2" data-app="working-life"></script>
+<script src="supabase-auth.js?v=20261202-reset-v4"></script>
+<script src="shared-money-sync.js?v=20261202-reset-v4"></script>
+<script src="shared-app-data-sync.js?v=20261202-reset-v4" data-app="working-life"></script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", function () {

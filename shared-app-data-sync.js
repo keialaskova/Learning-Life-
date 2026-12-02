@@ -25,6 +25,11 @@
   const KEYS = APP_ID === 'lifelog' ? ['lifelog_v1_data'] : WORKING_LIFE_KEYS;
   const KEY_SET = new Set(KEYS);
   const OWNER_KEY = `__shared_app_data_owner_v2__:${APP_ID}`;
+  const GLOBAL_OWNER_KEY = '__shared_account_owner_v3__';
+  const RESET_DATA_KEY = '__account_reset_marker_v1__';
+  const DEVICE_ID_KEY = '__shared_device_id_v1__';
+  const FORCED_RESET_REAUTH_KEY = '__shared_forced_reset_reauth_v1__:' + APP_ID;
+  const RESET_APPLIED_PREFIX = `__shared_app_reset_applied_v1__:${APP_ID}:`;
   const SIGNED_OUT_KEY = `__shared_app_data_signed_out_v2__:${APP_ID}`;
   const META_PREFIX = `__shared_app_data_meta_v2__:${APP_ID}:`;
   const LEGACY_ARCHIVE_PREFIX = `__shared_app_data_archive_v1__:${APP_ID}:`;
@@ -33,6 +38,7 @@
   let busy = false;
   let applying = false;
   let ready = false;
+  let switchingOwner = false;
   let timer = null;
   let queued = new Set();
   let meta = { initialized: false, lastLocalAt: {}, lastSyncedAt: {} };
@@ -125,6 +131,120 @@
     }
     localStorage.setItem(key, typeof next === 'string' ? next : JSON.stringify(next));
   }
+  function localResetAppliedKey(uid) { return RESET_APPLIED_PREFIX + uid; }
+  function clearLifeLogMediaDatabase() {
+    if (APP_ID !== 'lifelog' || !('indexedDB' in window)) return;
+    try { const request = indexedDB.deleteDatabase('lifelog_media_v2'); request.onerror = () => console.warn('Could not clear local LifeLog media database.'); }
+    catch (e) { console.warn('Could not clear local LifeLog media database:', e); }
+  }
+  function readCompletedRemoteResetIds(uid) {
+    try {
+      const value = JSON.parse(localStorage.getItem('__shared_remote_reset_session_done_v1__:' + uid) || '[]');
+      return new Set(Array.isArray(value) ? value.map(String) : []);
+    } catch { return new Set(); }
+  }
+  function forceSignOutForRemoteReset(uid, markerIds = []) {
+    ready = false;
+    queued.clear();
+    clearTimeout(timer);
+    const completed = readCompletedRemoteResetIds(uid);
+    const newIds = markerIds.map(String).filter(id => id && !completed.has(id));
+    markerIds.map(String).filter(Boolean).forEach(id => completed.add(id));
+    try { localStorage.setItem('__shared_remote_reset_session_done_v1__:' + uid, JSON.stringify([...completed])); } catch {}
+    // Session revocation applies to the shared account across both app pages.
+    for (const appId of ['working-life', 'lifelog']) {
+      localStorage.setItem('__shared_forced_reset_reauth_v1__:' + appId, uid);
+    }
+    if (!newIds.length) {
+      setTimeout(() => location.reload(), 350);
+      return;
+    }
+    say('This account was reset from another device. Signing out…');
+    client.auth.signOut({ scope: 'local' }).then(() => location.reload()).catch(error => {
+      console.warn('Could not sign out this device after remote reset:', error);
+      say('Account data was cleared, but sign-out needs attention. Please sign out and sign in again.');
+      setTimeout(() => location.reload(), 300);
+    });
+  }
+  function reloadAfterReset(marker, uid) {
+    ready = false;
+    const resetDeviceId = marker?.deviceId ? String(marker.deviceId) : '';
+    const localDeviceId = localStorage.getItem(DEVICE_ID_KEY) || '';
+    if (resetDeviceId && localDeviceId && resetDeviceId !== localDeviceId) {
+      // The reset started on another device. Require fresh authentication here.
+      forceSignOutForRemoteReset(uid, [marker.id]);
+    } else {
+      setTimeout(() => location.reload(), 80);
+    }
+  }
+
+  function applyResetLocally(marker, uid) {
+    if (!marker || !marker.id || !uid) return false;
+    const appliedKey = localResetAppliedKey(uid);
+    if (localStorage.getItem(appliedKey) === String(marker.id)) return false;
+    applying = true;
+    try {
+      if (APP_ID === 'lifelog') {
+        let current = {};
+        try { current = JSON.parse(localStorage.getItem('lifelog_v1_data') || '{}') || {}; } catch {}
+        const reset = {
+          name: current.name || '', theme: current.theme || 'light',
+          textSize: current.textSize || 'medium',
+          animationsEnabled: current.animationsEnabled !== false,
+          categories: Array.isArray(current.categories) ? current.categories : undefined,
+          wallets: Array.isArray(current.wallets) ? current.wallets : ['Cash','GCash','MariBank','Maya'],
+          records: [], transactions: [], reminders: [], memories: []
+        };
+        if (Object.prototype.hasOwnProperty.call(current, 'pin')) reset.pin = current.pin;
+        if (current.walletOpening && typeof current.walletOpening === 'object') reset.walletOpening = {};
+        if (!reset.categories) delete reset.categories;
+        localStorage.setItem('lifelog_v1_data', JSON.stringify(reset));
+        clearLifeLogMediaDatabase();
+      } else {
+        for (const key of KEYS) {
+          if (['learningLifeName','learningLifeTheme','learningLifeTextSize'].includes(key)) continue;
+          if (key === 'learningLifeMoneyV1') {
+            let current = {};
+            try { current = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch {}
+            const wallets = Array.isArray(current.wallets) ? current.wallets.map(w => ({...w, balance: 0})) : undefined;
+            localStorage.setItem(key, JSON.stringify({ ...(wallets ? {wallets} : {}), transactions: [] }));
+          } else {
+            localStorage.removeItem(key);
+          }
+        }
+      }
+      localStorage.setItem(appliedKey, String(marker.id));
+      localStorage.setItem(OWNER_KEY, uid);
+      localStorage.setItem(GLOBAL_OWNER_KEY, uid);
+      readMeta(uid);
+      meta.initialized = false;
+      meta.lastLocalAt = {};
+      meta.lastSyncedAt = {};
+      saveMeta();
+      queued.clear();
+      clearTimeout(timer);
+    } finally { applying = false; }
+    return true;
+  }
+  function clearUnownedLocalData(nextUserId) {
+    applying = true;
+    try {
+      for (const key of KEYS) localStorage.removeItem(key);
+      const removeKeys = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith(LEGACY_ARCHIVE_PREFIX)) removeKeys.push(key);
+      }
+      removeKeys.forEach(key => localStorage.removeItem(key));
+      localStorage.removeItem(META_PREFIX + nextUserId);
+      localStorage.setItem(OWNER_KEY, nextUserId);
+      localStorage.setItem(GLOBAL_OWNER_KEY, nextUserId);
+      localStorage.removeItem(SIGNED_OUT_KEY);
+    } finally { applying = false; }
+    // Device-local media blobs are not part of account sync. Keep them on account switch;
+    // a deliberate LifeLog data reset removes them on the device where it is applied.
+  }
+
   async function upsertKey(key, payload) {
     if (!userId || !ready) return;
     const now = new Date().toISOString();
@@ -133,6 +253,7 @@
       app_id: APP_ID,
       data_key: key,
       payload: payload === undefined ? { __deleted: true } : payload,
+      reset_marker_id: localStorage.getItem(localResetAppliedKey(userId)) || null,
       updated_at: now
     }, { onConflict: 'user_id,app_id,data_key' });
     if (error) throw error;
@@ -154,11 +275,20 @@
     timer = setTimeout(flushQueued, 650);
   }
   async function flushQueued() {
-    if (!userId || !ready || busy || !queued.size) return;
+    if (!userId || !ready || busy || !queued.size || window.__cloudResetInProgress) return;
     const keys = [...queued];
     queued.clear();
     busy = true;
     try {
+      const guard = await client.from(TABLE).select('payload,updated_at')
+        .eq('user_id', userId).eq('app_id', APP_ID).eq('data_key', RESET_DATA_KEY).maybeSingle();
+      if (guard.error) throw guard.error;
+      const marker = guard.data?.payload && typeof guard.data.payload === 'object' ? guard.data.payload : null;
+      if (marker?.id && applyResetLocally(marker, userId)) {
+        reloadAfterReset(marker, userId);
+        return;
+      }
+      if (window.__cloudResetInProgress || !ready) return;
       for (const key of keys) await pushKey(key);
       say('Account app data is up to date.');
     } catch (e) {
@@ -192,7 +322,17 @@
       if (error) throw error;
       if (userId !== syncingUser) return;
 
-      const remoteByKey = new Map((rows || []).map(row => [row.data_key, row]));
+      const allRows = rows || [];
+      const resetRow = allRows.find(row => row.data_key === RESET_DATA_KEY);
+      const resetMarker = resetRow?.payload && typeof resetRow.payload === 'object' ? resetRow.payload : null;
+      if (resetMarker?.id && applyResetLocally(resetMarker, syncingUser)) {
+        say('Account data was reset. Refreshing this app…');
+        reloadAfterReset(resetMarker, syncingUser);
+        return;
+      }
+      const resetAt = resetMarker?.createdAt ? (Date.parse(resetMarker.createdAt) || 0) : 0;
+      const currentRows = resetAt ? allRows.filter(row => row.data_key === RESET_DATA_KEY || (Date.parse(row.updated_at) || 0) > resetAt) : allRows;
+      const remoteByKey = new Map(currentRows.filter(row => row.data_key !== RESET_DATA_KEY).map(row => [row.data_key, row]));
       const push = [];
       applying = true;
       try {
@@ -248,7 +388,13 @@
     }
   }
   async function receiveRemote(row) {
-    if (!userId || !ready || !row || row.app_id !== APP_ID || !KEY_SET.has(row.data_key)) return;
+    if (!userId || !ready || !row || row.app_id !== APP_ID) return;
+    if (row.data_key === RESET_DATA_KEY) {
+      if (window.__cloudResetInProgress) return;
+      syncAll();
+      return;
+    }
+    if (!KEY_SET.has(row.data_key)) return;
     const key = row.data_key;
     const cloudAt = Date.parse(row.updated_at) || Date.now();
     const lastLocalAt = Number(meta.lastLocalAt[key] || 0);
@@ -279,22 +425,6 @@
         else if (state === 'CHANNEL_ERROR' || state === 'TIMED_OUT') say('Account data is saved; live updates need Realtime publication access.');
       });
   }
-  function clearUnownedLocalData(nextUserId) {
-    applying = true;
-    try {
-      for (const key of KEYS) localStorage.removeItem(key);
-      // Remove legacy guest archives so a later account cannot restore them locally.
-      const removeKeys = [];
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && key.startsWith(LEGACY_ARCHIVE_PREFIX)) removeKeys.push(key);
-      }
-      removeKeys.forEach(key => localStorage.removeItem(key));
-      localStorage.removeItem(META_PREFIX + nextUserId);
-      localStorage.setItem(OWNER_KEY, nextUserId);
-      localStorage.removeItem(SIGNED_OUT_KEY);
-    } finally { applying = false; }
-  }
   function handleAuthSession(session) {
     const nextUserId = session?.user?.id || null;
     if (!nextUserId) {
@@ -308,6 +438,7 @@
       statusNode();
       return;
     }
+    if (switchingOwner) return;
     if (nextUserId === userId && ready) return;
     if (channel) { client.removeChannel(channel); channel = null; }
     userId = nextUserId;
@@ -316,15 +447,30 @@
     clearTimeout(timer);
 
     const currentOwner = localStorage.getItem(OWNER_KEY);
+    const globalOwner = localStorage.getItem(GLOBAL_OWNER_KEY);
     const signedOutSinceLastSession = localStorage.getItem(SIGNED_OUT_KEY) === '1';
-    if (currentOwner !== nextUserId || signedOutSinceLastSession) {
+    const resetReauthUser = localStorage.getItem(FORCED_RESET_REAUTH_KEY);
+    const reauthAfterRemoteReset = resetReauthUser === nextUserId && currentOwner === nextUserId && globalOwner === nextUserId;
+    if (reauthAfterRemoteReset) {
+      localStorage.removeItem(FORCED_RESET_REAUTH_KEY);
+      localStorage.removeItem(SIGNED_OUT_KEY);
+      localStorage.setItem(OWNER_KEY, nextUserId);
+      localStorage.setItem(GLOBAL_OWNER_KEY, nextUserId);
+      readMeta(nextUserId);
+      subscribe();
+      syncAll();
+      return;
+    }
+    if (currentOwner !== nextUserId || (globalOwner && globalOwner !== nextUserId) || signedOutSinceLastSession) {
+      switchingOwner = true;
       clearUnownedLocalData(nextUserId);
-      say('Guest records cleared from this device. Reopening to load this account…');
+      say('Previous account data cleared from this device. Reopening to load the selected account…');
       // Reload resets each app's in-memory models before any money sync can run.
       setTimeout(() => location.reload(), 60);
       return;
     }
 
+    localStorage.setItem(GLOBAL_OWNER_KEY, nextUserId);
     readMeta(nextUserId);
     subscribe();
     syncAll();
@@ -342,6 +488,45 @@
     if (this === localStorage && KEY_SET.has(String(key)) && !applying && !window.__sharedAppDataApplying) queueKey(String(key));
   };
 
+  window.addEventListener('shared-remote-reset-session-revoked', event => {
+    const detail = event.detail || {};
+    if (!userId || detail.userId !== userId) return;
+    const marker = detail.markers && detail.markers[APP_ID];
+    if (marker?.id && applyResetLocally(marker, userId)) {
+      reloadAfterReset(marker, userId);
+      return;
+    }
+    // Even when this app was not in the reset scope, other sessions are revoked.
+    // Preserve its account data and settings, but require a new sign-in.
+    const localDeviceId = localStorage.getItem(DEVICE_ID_KEY) || '';
+    const remoteIds = Object.values(detail.markers || {})
+      .filter(m => m?.id && m.deviceId && m.deviceId !== localDeviceId)
+      .map(m => String(m.id));
+    forceSignOutForRemoteReset(userId, remoteIds);
+  });
+
+  window.addEventListener('shared-app-reset-detected', event => {
+    const detail = event.detail || {};
+    if (detail.appId !== APP_ID || !detail.marker || !userId) return;
+    if (applyResetLocally(detail.marker, userId)) {
+      reloadAfterReset(detail.marker, userId);
+    }
+  });
+  window.addEventListener('shared-cloud-reset-start', () => {
+    ready = false;
+    queued.clear();
+    clearTimeout(timer);
+  });
+  window.addEventListener('shared-cloud-reset-failed', () => {
+    if (userId) syncAll();
+  });
+  window.addEventListener('storage', event => {
+    if (event.key !== '__shared_reset_notice_v1__' || !event.newValue) return;
+    try {
+      const notice = JSON.parse(event.newValue);
+      if (Array.isArray(notice.apps) && notice.apps.includes(APP_ID) && notice.userId === userId) syncAll();
+    } catch {}
+  });
   window.addEventListener('shared-auth-change', event => handleAuthSession(event.detail?.session || null));
   window.addEventListener('focus', () => { if (userId && ready) syncAll(); });
   window.addEventListener('online', () => { if (userId && ready) syncAll(); });

@@ -1,35 +1,26 @@
-# Working Life + LifeLog shared cloud sync
-
-This build connects both apps to the existing Supabase Auth project and `public.user_app_data`. Both apps use the same account credentials.
+# Working Life + LifeLog account sync and Reset data
 
 ## Upload
-1. Extract this ZIP.
-2. Upload all extracted files into the root of the app's existing GitHub Pages repository.
-3. Replace matching non-assets files. Keep the existing `assets` folder unchanged.
-4. Open each app online and sign in with the same email/password.
+1. Run `RESET-DATA-SUPABASE-SETUP.sql` in Supabase SQL Editor once for this Supabase project, before deploying either app. This is a database setup only; it does not delete any records by itself. It adds reset-generation columns, a password-protected reset RPC, and database guards that reject stale uploads after a reset.
+2. Extract this ZIP.
+3. Upload all extracted files into the root of the existing GitHub Pages repository for this app.
+4. Replace matching files. Keep the repository's existing `assets` folder unchanged.
+5. Repeat with the other app's ZIP in its own repository.
 
-## Account data behavior
-- Guest/local records are never migrated or uploaded when a user signs in.
-- On first account binding on a device, the app clears its guest app-data keys locally, records the new account owner, and reloads so in-memory guest data cannot be re-saved.
-- The app then downloads only rows belonging to the signed-in Supabase user. If that account has no saved data yet, the app starts with clean defaults.
-- Only edits made after the account data has loaded are queued for `public.user_app_data`.
-- Switching accounts clears the previous account's local app-data keys before loading the new account. Cloud rows are not deleted by this local cleanup.
-- `shared_money_transactions` remains the source of truth for money transaction synchronization. Money sync waits until app-data ownership is established, so guest transactions are not uploaded during sign-in.
-- LifeLog memories/media blobs and its optional privacy PIN remain device-local; their cross-device sync requires a separate Supabase Storage implementation.
+## Account switching
+- Creating an account while another account is signed in first signs out only the current browser session.
+- Signing in to a different account clears the previous account's app data from this device before the new account's cloud data is loaded.
+- Both apps use a shared same-origin account-owner marker so each app detects account changes.
+- Guest records are not uploaded during account switching.
 
-## Realtime publication (recommended)
-The current table and RLS policies have already been created successfully. To enable live updates while both apps remain open, run this additional statement once in Supabase SQL Editor:
+## Reset data
+- Reset LifeLog data clears LifeLog records and LifeLog-origin money transactions from the signed-in account.
+- Reset Working Life data clears Working Life records and Working Life-origin money transactions.
+- Reset both apps' data clears both apps' records and all shared money transactions.
+- Each reset verifies the account password, requires typing `RESET`, and asks Supabase to revoke other sessions while retaining the current device. Other devices apply the cloud marker, clear reset data, and sign out locally when they reconnect.
+- Reset markers are written and data deletion runs in one database transaction. Offline devices check the marker before syncing on reconnect. New clients attach the marker ID to uploads; the database rejects uploads from old app versions that haven't applied the reset.
+- App preferences such as theme, text size, display name, and LifeLog categories/PIN are kept. Transaction/history records, reminders, notes, tasks, savings, debts, and other app records are cleared according to the chosen scope. LifeLog photo/video blobs in local IndexedDB are deleted when the reset is applied on that device.
+- Offline devices cannot be remotely wiped while disconnected. When they reconnect, the updated app checks the marker, clears the selected data, and signs out that device so a fresh sign-in is required. Supabase access tokens already issued may remain valid until they expire; the updated app enforces local sign-out when it sees the marker, and the database reset-marker guard prevents older app versions from restoring previous data. All devices must be running the updated app to perform the automatic local clearing and sign-out.
 
-```sql
-DO $$
-BEGIN
-  ALTER PUBLICATION supabase_realtime ADD TABLE public.user_app_data;
-EXCEPTION
-  WHEN duplicate_object THEN NULL;
-END $$;
-```
-
-If you skip this, the apps still fetch updates on app focus, page show, and reconnect, but updates may not appear immediately while the app remains open.
-
-## Safety
-Do not clear browser storage or reset the apps during migration. No service-role key is included in the browser code. The SQL RLS policies limit each user to their own rows. The ZIP and JavaScript syntax checks do not replace end-to-end testing on the deployed apps; verify with a small test record on one device and confirm it appears on the other before relying on cloud sync.
+## Verification status
+The ZIP structure, JavaScript syntax, inline app scripts, versioned script references, reset RPC SQL, and reset marker checks are verified. A live Supabase reset and cross-device test still needs to be performed after deployment. Test with a non-important account before relying on it for important records.
