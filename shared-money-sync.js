@@ -37,7 +37,8 @@
     from_wallet: t.from || '',
     to_wallet: t.to || '',
     transaction_date: t.date || new Date().toISOString().slice(0, 10),
-    updated_at: new Date().toISOString()
+    updated_at: t.updatedAt || new Date().toISOString(),
+    is_deleted: !!t.isDeleted
   });
 
   async function getResetMarkers(uid) {

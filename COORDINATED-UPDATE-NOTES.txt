@@ -1,0 +1,33 @@
+COORDINATED UPDATE — LEARNING LIFE + LIFELOG
+
+OWNERSHIP
+- Learning Life is the wallet manager: add, rename, archive/restore, and delete only unused wallets. Wallet deletion is synchronized as a tombstone; a wallet with transaction history must be archived instead.
+- LifeLog cannot create or edit wallet settings. It displays wallets received from Learning Life and uses active wallets for new entries. Archived/deleted wallet labels remain in the wallet directory for historical records.
+- Wallet IDs stay stable across renames. Previous names are retained as aliases to help reconnect historical records.
+
+WORK TIME
+- LifeLog has dedicated Time In and Time Out controls, one active shift at a time in the interface, overnight-safe durations, and editable/deletable work-session history.
+- Work-session edits and deletions synchronize by stable session ID; deletions use tombstones. Learning Life reads LifeLog sessions for Today, This week, This month, and All time reports.
+- If multiple devices create overlapping offline active shifts, sync keeps the earliest Time In and marks later active sessions as deleted with an explanatory history note.
+
+HISTORY AND SYNCHRONIZATION
+- Shared money rows carry updated_at and is_deleted so source-app changes to linked payments can reconcile across apps. Existing linked transaction IDs are retained to prevent duplicate copies. A receiving app treats synced copies as read-only; edit the source record in its originating app.
+- Wallet changes use timestamp reconciliation and deleted-wallet tombstones instead of interpreting an empty device list as a cloud delete.
+- Offline edits remain local until connectivity returns; timestamp comparison is last-write-wins for the same record ID. A device clock that is substantially incorrect can affect conflict ordering.
+- The two apps must use the same Supabase project and the same signed-in account to share wallets, transactions, and work sessions.
+
+SUPABASE SETUP
+If the shared money and reset tables are already configured, run the updated SUPABASE-SHARED-MONEY.sql to add the is_deleted column, run the updated RESET-DATA-SUPABASE-SETUP.sql to include LifeLog work-session cleanup, then run COORDINATED-SYNC-SETUP.sql once to create the wallet and work-session tables and their reset protection.
+For a new Supabase project, run SUPABASE-SHARED-MONEY.sql, RESET-DATA-SUPABASE-SETUP.sql, and COORDINATED-SYNC-SETUP.sql in that order. The reset SQL checks whether the new work-session table exists, so this order is safe. Do not change the existing Supabase URL/key or authentication configuration.
+
+RELEASE
+- Deploy the contents of the Working Life ZIP to the Working Life repository root, and the contents of the LifeLog ZIP to the LifeLog repository root. Keep their assets and app repositories separate.
+- Both service-worker cache names and versioned script URLs have been advanced (Learning Life v10 / LifeLog v7) to avoid stale app code.
+
+PRESERVATION
+- The build process does not reset or delete user records and does not modify the original source ZIPs.
+- LifeLog's existing theme and Bubu/Dudu assets are preserved.
+
+VALIDATION BOUNDARIES
+- Local checks performed: original/source ZIP integrity, JavaScript syntax for all standalone scripts, JavaScript syntax for both apps' inline scripts, HTML parsing, duplicate-ID scan, local script-reference checks, coordinated SQL/reset-marker text review, an overnight-shift duration check, and final generated ZIP integrity.
+- Not verified here: live Supabase execution/permissions/RLS/Realtime, real account switching, real multi-device offline conflict behavior, or physical Android/iPhone behavior. Complete those checks with a non-important test account before relying on the releases for important records.

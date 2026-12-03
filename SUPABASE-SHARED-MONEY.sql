@@ -12,8 +12,10 @@ create table if not exists public.shared_money_transactions (
   to_wallet text not null default '',
   transaction_date date not null default current_date,
   updated_at timestamptz not null default now(),
+  is_deleted boolean not null default false,
   unique (user_id, origin_app, origin_transaction_id)
 );
+alter table public.shared_money_transactions add column if not exists is_deleted boolean not null default false;
 alter table public.shared_money_transactions enable row level security;
 drop policy if exists "Users can read own shared money" on public.shared_money_transactions;
 create policy "Users can read own shared money" on public.shared_money_transactions

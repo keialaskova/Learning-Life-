@@ -738,3 +738,7 @@ body[data-theme="dark"] .today-card * {
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 }
+
+/* Wallet manager controls and archive state */
+.wallet-row-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end}.wallet-row-actions button{border:1px solid #e4c7b8;border-radius:20px;background:#fff4eb;color:#68483d;padding:6px 9px;font:700 12px system-ui,sans-serif;cursor:pointer}.wallet-row-actions button:disabled{opacity:.42;cursor:not-allowed}.wallet-row-archived{opacity:.7;background:#fff8f1}.wallet-row-archived .wallet-name{text-decoration:line-through;text-decoration-color:#b99484}
+@media(max-width:390px){.wallet-row{gap:7px;flex-wrap:wrap}.wallet-row-actions{width:100%;padding-left:48px;justify-content:flex-start}}

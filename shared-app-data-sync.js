@@ -196,7 +196,9 @@
           animationsEnabled: current.animationsEnabled !== false,
           categories: Array.isArray(current.categories) ? current.categories : undefined,
           wallets: Array.isArray(current.wallets) ? current.wallets : ['Cash','GCash','MariBank','Maya'],
-          records: [], transactions: [], reminders: [], memories: []
+          walletDirectory: Array.isArray(current.walletDirectory) ? current.walletDirectory : [],
+          walletDirectoryLoaded: current.walletDirectoryLoaded === true || (Array.isArray(current.walletDirectory) && current.walletDirectory.length > 0),
+          records: [], transactions: [], reminders: [], memories: [], workSessions: []
         };
         if (Object.prototype.hasOwnProperty.call(current, 'pin')) reset.pin = current.pin;
         if (current.walletOpening && typeof current.walletOpening === 'object') reset.walletOpening = {};

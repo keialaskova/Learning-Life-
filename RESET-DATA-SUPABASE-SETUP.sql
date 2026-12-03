@@ -63,6 +63,13 @@ BEGIN
      WHERE user_id = v_user AND origin_app = p_scope;
   END IF;
 
+  -- Work sessions belong to LifeLog. Use dynamic SQL so this setup can also be
+  -- installed before COORDINATED-SYNC-SETUP.sql creates the new table.
+  IF p_scope IN ('lifelog', 'both')
+     AND to_regclass('public.shared_work_sessions') IS NOT NULL THEN
+    EXECUTE 'DELETE FROM public.shared_work_sessions WHERE user_id = $1' USING v_user;
+  END IF;
+
   RETURN jsonb_build_object('id', v_id::text, 'scope', p_scope, 'apps', to_jsonb(v_apps), 'createdAt', v_created_at);
 END;
 $$;
