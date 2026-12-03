@@ -742,3 +742,35 @@ body[data-theme="dark"] .today-card * {
 /* Wallet manager controls and archive state */
 .wallet-row-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end}.wallet-row-actions button{border:1px solid #e4c7b8;border-radius:20px;background:#fff4eb;color:#68483d;padding:6px 9px;font:700 12px system-ui,sans-serif;cursor:pointer}.wallet-row-actions button:disabled{opacity:.42;cursor:not-allowed}.wallet-row-archived{opacity:.7;background:#fff8f1}.wallet-row-archived .wallet-name{text-decoration:line-through;text-decoration-color:#b99484}
 @media(max-width:390px){.wallet-row{gap:7px;flex-wrap:wrap}.wallet-row-actions{width:100%;padding-left:48px;justify-content:flex-start}}
+
+
+/* v11: iPhone wallet rows and reliable dark Money Tracker contrast. */
+.wallet-row{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;column-gap:10px;row-gap:8px}
+.wallet-emoji{width:38px;grid-column:1;grid-row:1}
+.wallet-name{grid-column:2;grid-row:1;min-width:0;overflow-wrap:anywhere;line-height:1.25}
+.wallet-balance{grid-column:3;grid-row:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.wallet-row-actions{grid-column:2 / 4;grid-row:2;width:100%;display:flex;align-items:center;justify-content:flex-start;gap:7px;flex-wrap:wrap;min-width:0}
+.wallet-row-actions button{min-height:34px;padding:7px 11px;font-size:12px;white-space:nowrap}
+@media(max-width:430px){.wallet-list{padding:7px 11px}.wallet-row{column-gap:7px;padding:12px 0}.wallet-name,.wallet-balance{font-size:clamp(14px,4vw,17px)}.wallet-row-actions{padding-left:0;gap:6px}.wallet-row-actions button{padding:6px 9px;font-size:11px}}
+body.night-mode .money-screen{background:linear-gradient(180deg,#1a2936 0 145px,#111820 145px,#111820 100%)!important;color:#f7f4f0!important}
+body.night-mode .money-header{background:linear-gradient(180deg,#223746,#263845 76%,#273541 77%)!important}
+body.night-mode .money-header h1,body.night-mode .money-header p,body.night-mode .money-section-title,body.night-mode .money-section-head h2{color:#fffaf5!important}
+body.night-mode .money-tabs{background:#1c2934!important;border-color:#465563!important}
+body.night-mode .money-tab{color:#f7f4f0!important;background:transparent!important}
+body.night-mode .money-tab.active{background:#e77e83!important;color:#fff!important}
+body.night-mode .summary-tile,body.night-mode .wallet-list,body.night-mode .transaction-list{background:#1c2934!important;border-color:#465563!important;color:#f7f4f0!important}
+body.night-mode .summary-tile b,body.night-mode .summary-tile strong,body.night-mode .wallet-name,body.night-mode .wallet-balance,body.night-mode .transaction-info b,body.night-mode .transaction-value{color:#fffaf5!important}
+body.night-mode .wallet-row{border-color:#465563!important}
+body.night-mode .wallet-row-actions button{background:#2a3947!important;color:#fffaf5!important;border-color:#667687!important}
+body.night-mode .wallet-row-actions button:disabled{color:#c4cbd2!important;opacity:.55}
+body.night-mode .filter-chip{background:#263542!important;color:#fffaf5!important;border-color:#667687!important}
+body.night-mode .filter-chip.active{background:#e77e83!important;color:#fff!important;border-color:#e77e83!important}
+body.night-mode .money-hint,body.night-mode .transaction-info small{color:#c4cbd2!important}
+body.night-mode .transfer-link{color:#f4c4c6!important}
+body.night-mode .money-dialog{background:#1c2934!important;border-color:#465563!important;color:#fffaf5!important}
+body.night-mode .money-dialog h2,body.night-mode .money-dialog label{color:#fffaf5!important}
+body.night-mode .money-dialog input,body.night-mode .money-dialog select{background:#111820!important;color:#fffaf5!important;border-color:#667687!important}
+body.night-mode .cancel-money{background:#344452!important;color:#fffaf5!important}
+body.night-mode .transaction-symbol{background:#3b3445!important;color:#fffaf5!important}
+
+.work-pay-estimate{display:grid;gap:8px;padding:14px;margin:14px 0;border:1px solid var(--wl-border,#dce3e9);border-radius:14px;background:var(--wl-surface-2,#edf1f5)}.work-pay-estimate label{font-size:13px;font-weight:750}.work-pay-estimate input{width:100%;padding:11px;border:1px solid #cbd5df;border-radius:10px;font:inherit}.work-pay-estimate strong{font-size:17px}.work-pay-estimate small{color:var(--muted,#777);line-height:1.45}body[data-theme="dark"] .work-pay-estimate{background:#1c2934;border-color:#465563;color:#fffaf5}body[data-theme="dark"] .work-pay-estimate label,body[data-theme="dark"] .work-pay-estimate strong{color:#fffaf5}body[data-theme="dark"] .work-pay-estimate small{color:#c4cbd2}body[data-theme="dark"] .work-pay-estimate input{background:#111820;color:#fffaf5;border-color:#667687}

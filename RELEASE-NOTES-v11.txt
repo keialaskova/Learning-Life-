@@ -1,0 +1,10 @@
+Learning Life v11 coordinated fixes
+
+- Hardened wallet snapshot normalization so legacy account-sync payloads without deletedWallets cannot break wallet sync.
+- Added defensive handling to the wallet sync adapter.
+- Improved iPhone wallet row layout so names, balances, and management controls do not collide.
+- Improved dark-mode contrast for Money Tracker tabs, values, chips, wallet actions, hints, and transaction dialogs.
+- Added an Income type selector so actual salary payments can be categorized as Salary.
+- Added an optional hourly pay rate in Reports; estimated work earnings are informational and are not added to wallet balances.
+- No existing local records are reset or removed by this update.
+- Salary income type is retained when a salary transaction is received from another device.
