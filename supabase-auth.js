@@ -3,6 +3,40 @@
   const URL = 'https://myfloagvfezyzingzalm.supabase.co';
   const KEY = 'sb_publishable_bMglm0BEn9zLLYXndSUF2w_QpdpH-Zt';
   const APP = (document.currentScript?.dataset.app || (location.pathname.toLowerCase().includes('lifelog') ? 'lifelog' : 'working-life')) === 'lifelog' ? 'LifeLog' : 'Working Life';
+  function readAuthCallbackParams() {
+    const params = new URLSearchParams();
+    const search = new URLSearchParams(location.search);
+    const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
+    for (const [key, value] of search) params.set(key, value);
+    for (const [key, value] of hash) params.set(key, value);
+    return params;
+  }
+  const authCallbackParams = readAuthCallbackParams();
+  function readAuthCallbackError() {
+    const code = (authCallbackParams.get('error_code') || authCallbackParams.get('error') || '').toLowerCase();
+    const description = (authCallbackParams.get('error_description') || '').replace(/\+/g, ' ').trim();
+    if (!code && !description) return '';
+    if (/expired|otp_expired|token_expired|invalid|access_denied/.test(code + ' ' + description.toLowerCase())) {
+      return 'This password-reset link is invalid, expired, or already used. Request a new reset link and open the newest email.';
+    }
+    return description ? 'Account link could not be verified: ' + description : 'Account link could not be verified. Request a new link and try again.';
+  }
+  const authCallbackError = readAuthCallbackError();
+  const isRecoveryCallback = (authCallbackParams.get('type') || '').toLowerCase() === 'recovery' && Boolean(authCallbackParams.get('access_token') || authCallbackParams.get('refresh_token') || authCallbackParams.get('code') || authCallbackParams.get('token_hash'));
+  function clearAuthCallbackParams() {
+    try {
+      const url = new URL(location.href);
+      ['code','error','error_code','error_description','type','token_hash'].forEach(key => url.searchParams.delete(key));
+      url.hash = '';
+      history.replaceState({}, document.title, url.pathname + (url.search ? url.search : ''));
+    } catch (error) { console.warn('Could not clean authentication callback URL:', error); }
+  }
+  function getAuthRedirectUrl() {
+    const url = new URL(location.href);
+    url.search = '';
+    url.hash = '';
+    return url.href;
+  }
   const DEVICE_ID_KEY = '__shared_device_id_v1__';
   let sharedDeviceId = localStorage.getItem(DEVICE_ID_KEY);
   if (!sharedDeviceId) {
@@ -21,7 +55,7 @@
     return;
   }
   const client = window.supabase.createClient(URL, KEY, {
-    auth: { storageKey: 'working_life_auth_v1', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    auth: { storageKey: 'working_life_auth_v1', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' }
   });
   window.sharedSupabase = client;
 
@@ -211,26 +245,36 @@
         const confirm = $('accountLoginConfirmPassword').value;
         if (password.length < 8) throw new Error('Use at least 8 characters for your password.');
         if (password !== confirm) throw new Error('Your passwords do not match.');
-        const { data, error } = await client.auth.updateUser({ password });
+        const { error } = await client.auth.updateUser({ password });
         if (error) throw error;
         passwordRecoveryFlow = false;
-        if (data?.user) update(window.__sharedSession || (await client.auth.getSession()).data?.session || null);
-        setLoginStatus('Password updated successfully. Opening your app…');
-        hideLoginGate();
+        $('accountLoginPassword').value = '';
+        $('accountLoginNewPassword').value = '';
+        $('accountLoginConfirmPassword').value = '';
+        // End only this app's local recovery session. The other app and other devices stay signed in.
+        const { error: signOutError } = await client.auth.signOut({ scope: 'local' });
+        clearAuthCallbackParams();
+        if (signOutError) {
+          showLoginGate('login', 'Your password was updated. Sign in with your new password. If this page does not return to sign-in, reload the app.');
+        } else {
+          showLoginGate('login', 'Your password was updated successfully. Please sign in with your new password.');
+        }
+        $('accountLoginEmail').value = $('accountLoginEmail').value.trim();
         return;
       }
       const email = $('accountLoginEmail').value.trim();
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Enter a valid email address.');
       if (loginMode === 'forgot') {
-        const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+        const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: getAuthRedirectUrl() });
         if (error) throw error;
-        showLoginGate('login', 'Password-reset link sent. Check your email, then open the link on this device.');
+        $('accountLoginEmail').value = email;
+        showLoginGate('login', 'If this email belongs to an account, a reset link has been requested. Check Inbox and Spam, and open the newest link in this app.');
         return;
       }
       const password = $('accountLoginPassword').value;
       if (password.length < 8) throw new Error('Enter a password with at least 8 characters.');
       if (loginMode === 'signup') {
-        const { data, error } = await client.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
+        const { data, error } = await client.auth.signUp({ email, password, options: { emailRedirectTo: getAuthRedirectUrl() } });
         if (error) throw error;
         if (data?.session) {
           update(data.session);
@@ -444,6 +488,21 @@
     else if (!session && window.__authInitialized) showLoginGate('login');
   }
   window.__authInitialized = false;
+  // Subscribe before getSession() so recovery events emitted during URL detection cannot be missed.
+  client.auth.onAuthStateChange((event, session) => {
+    if (event === 'PASSWORD_RECOVERY') {
+      passwordRecoveryFlow = true;
+      window.__sharedSession = session || null;
+      ensureSettingsCard(session);
+      window.dispatchEvent(new CustomEvent('shared-auth-change', { detail: { session, app: APP } }));
+      if (session?.user?.email) $('accountLoginEmail').value = session.user.email;
+      showLoginGate('updatePassword', 'Choose a new password to finish recovering your account.');
+      return;
+    }
+    if (event === 'SIGNED_OUT') passwordRecoveryFlow = false;
+    window.__authInitialized = true;
+    update(session);
+  });
   client.auth.getSession().then(({ data, error }) => {
     window.__authInitialized = true;
     if (error) {
@@ -451,25 +510,29 @@
       showLoginGate('login', 'Could not check your saved session. Check your connection and sign in again.');
       return;
     }
-    update(data?.session || null);
-    if (!data?.session) showLoginGate('login');
+    const session = data?.session || null;
+    // Fallback: detect the recovery callback from the original URL in case the SDK
+    // processed the URL before this page subscribed to PASSWORD_RECOVERY.
+    if (session && isRecoveryCallback) {
+      passwordRecoveryFlow = true;
+      window.__sharedSession = session;
+      ensureSettingsCard(session);
+      window.dispatchEvent(new CustomEvent('shared-auth-change', { detail: { session, app: APP } }));
+      if (session?.user?.email) $('accountLoginEmail').value = session.user.email;
+      showLoginGate('updatePassword', 'Choose a new password to finish recovering your account.');
+      clearAuthCallbackParams();
+      return;
+    }
+    update(session);
+    if (!session) {
+      const callbackMessage = authCallbackError || (isRecoveryCallback ? 'This password-reset link could not be verified. Request a new reset link and open the newest email.' : 'Sign in to continue.');
+      showLoginGate('login', callbackMessage);
+      if (authCallbackError || isRecoveryCallback) clearAuthCallbackParams();
+    }
   }).catch(error => {
     window.__authInitialized = true;
     console.error('Could not initialize account session:', error);
     showLoginGate('login', 'Could not check your account session. Check your connection and try again.');
-  });
-  client.auth.onAuthStateChange((event, session) => {
-    if (event === 'PASSWORD_RECOVERY') {
-      passwordRecoveryFlow = true;
-      window.__sharedSession = session || null;
-      ensureSettingsCard(session);
-      window.dispatchEvent(new CustomEvent('shared-auth-change', { detail: { session, app: APP } }));
-      showLoginGate('updatePassword');
-      return;
-    }
-    if (event === 'SIGNED_OUT') passwordRecoveryFlow = false;
-    window.__authInitialized = true;
-    update(session);
   });
   // Do not observe the whole document: updating the settings card creates childList
   // mutations and can cause an endless MutationObserver loop on mobile browsers.
