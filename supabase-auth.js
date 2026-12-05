@@ -2,7 +2,7 @@
 (() => {
   const URL = 'https://myfloagvfezyzingzalm.supabase.co';
   const KEY = 'sb_publishable_bMglm0BEn9zLLYXndSUF2w_QpdpH-Zt';
-  const APP = location.pathname.toLowerCase().includes('lifelog') ? 'LifeLog' : 'Working Life';
+  const APP = (document.currentScript?.dataset.app || (location.pathname.toLowerCase().includes('lifelog') ? 'lifelog' : 'working-life')) === 'lifelog' ? 'LifeLog' : 'Working Life';
   const DEVICE_ID_KEY = '__shared_device_id_v1__';
   let sharedDeviceId = localStorage.getItem(DEVICE_ID_KEY);
   if (!sharedDeviceId) {
@@ -13,6 +13,11 @@
 
   if (!window.supabase?.createClient) {
     console.error('Supabase client library is unavailable. Check the CDN connection.');
+    const fallback = document.createElement('section');
+    fallback.setAttribute('role', 'alert');
+    fallback.style.cssText = 'position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;overflow:auto;padding:24px;background:linear-gradient(180deg,#b8e9fb,#ffeedf 48%,#ffe9d8);color:#55372c;font:15px/1.5 system-ui;text-align:center';
+    fallback.innerHTML = '<div style="width:min(100%,390px);padding:28px 22px;border:1px solid #e5cabb;border-radius:24px;background:#fffaf3;box-shadow:0 14px 35px #79503420"><h1 style="margin:0 0 8px;font-size:25px">Account connection needed ♡</h1><p style="margin:0 0 16px">Connect to the internet, then reload so we can securely check your account.</p><button type="button" style="border:0;border-radius:999px;padding:13px 24px;background:#e67d8e;color:white;font-weight:800" onclick="location.reload()">Try again</button></div>';
+    document.body.append(fallback);
     return;
   }
   const client = window.supabase.createClient(URL, KEY, {
@@ -42,6 +47,44 @@
     #sharedAccountSettings button{border:0;border-radius:10px;padding:10px 14px;margin:3px 6px 3px 0;font:600 13px system-ui}
     #sharedAccountSettings .primary{background:#29463d;color:#fff}
     #sharedAccountSettings .secondary{background:#f0e8df;color:#493a31}
+
+    #accountLoginGate{position:fixed;inset:0;z-index:100000;display:flex;align-items:stretch;justify-content:center;overflow-y:auto;overscroll-behavior:contain;padding:calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#b8e9fb 0%,#dff5fb 25%,#ffeedf 43%,#ffe9d8 100%);color:#55372c;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    #accountLoginGate[hidden]{display:none!important}
+    #accountLoginGate *{box-sizing:border-box}
+    #accountLoginGate .login-shell{width:min(100%,440px);min-height:100%;margin:auto;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:10px 0}
+    #accountLoginGate .login-brand{text-align:center;padding:4px 0 0}
+    #accountLoginGate .login-brand h1{margin:0;font-size:clamp(27px,7vw,36px);line-height:1.1;font-weight:900;letter-spacing:-.035em;color:#57372b}
+    #accountLoginGate .login-brand h1 span{color:#df8291}
+    #accountLoginGate .login-brand p{margin:7px 0 0;color:#78594b;font-size:13px;font-weight:650}
+    #accountLoginGate .login-art{height:clamp(105px,25vw,150px);display:flex;align-items:center;justify-content:center;margin:0 auto;width:100%;pointer-events:none}
+    #accountLoginGate .login-art img{max-width:min(76%,300px);max-height:100%;width:auto;height:auto;object-fit:contain;filter:drop-shadow(0 7px 9px rgba(104,67,47,.10))}
+    #accountLoginGate .login-intro{text-align:center;margin:0 0 2px}
+    #accountLoginGate .login-intro h2{margin:0 0 4px;font-size:clamp(25px,6vw,31px);font-weight:900;letter-spacing:-.03em;color:#59392d}
+    #accountLoginGate .login-intro p{margin:0;color:#7b5b4d;font-size:14px;line-height:1.4}
+    #accountLoginGate .login-card{width:100%;border:1px solid rgba(220,166,139,.56);border-radius:25px;padding:clamp(18px,5vw,25px);background:rgba(255,251,244,.94);box-shadow:0 14px 35px rgba(119,78,53,.12);backdrop-filter:blur(8px)}
+    #accountLoginGate .login-field{display:block;margin:0 0 13px}
+    #accountLoginGate .login-field label{display:block;margin:0 0 6px;font-size:13px;font-weight:800;color:#5d3d30}
+    #accountLoginGate .login-field input{width:100%;min-height:48px;border:1px solid #e2cfc1;border-radius:14px;padding:12px 14px;background:#fffaf6;color:#493328;font:inherit;font-size:15px;outline:none}
+    #accountLoginGate .login-field input:focus{border-color:#df8291;box-shadow:0 0 0 3px rgba(223,130,145,.18)}
+    #accountLoginGate .login-password-row{display:flex;gap:7px;align-items:center}
+    #accountLoginGate .login-password-row input{flex:1;min-width:0}
+    #accountLoginGate .login-toggle{flex:none;min-height:44px;border:1px solid #e6d2c7;border-radius:12px;background:#fff2eb;color:#714f43;padding:0 11px;font-size:12px;font-weight:750}
+    #accountLoginGate .login-main-button{width:100%;min-height:52px;border:0;border-radius:999px;background:linear-gradient(135deg,#e98190,#e56f83);color:#fff;font-size:17px;font-weight:850;box-shadow:0 6px 14px rgba(209,102,122,.18);margin-top:4px}
+    #accountLoginGate .login-main-button:disabled{opacity:.62}
+    #accountLoginGate .login-alt-row{display:flex;justify-content:center;align-items:center;gap:7px;flex-wrap:wrap;margin-top:13px}
+    #accountLoginGate .login-link{border:0;background:transparent;color:#c56879;text-decoration:underline;text-underline-offset:3px;padding:7px 8px;font-weight:750;font-size:13px}
+    #accountLoginGate .login-secondary{width:100%;min-height:48px;border:1.5px solid #df8291;border-radius:999px;background:transparent;color:#634133;font-size:15px;font-weight:800;margin-top:8px}
+    #accountLoginGate .login-separator{display:flex;align-items:center;gap:12px;margin:12px 0 2px;color:#8b6b5d;font-size:12px;font-weight:800}
+    #accountLoginGate .login-separator:before,#accountLoginGate .login-separator:after{content:"";height:1px;flex:1;background:#e4cfc2}
+    #accountLoginGate .login-status{min-height:18px;margin:12px 0 0;color:#805246;font-size:12px;line-height:1.45;text-align:center;overflow-wrap:anywhere}
+    #accountLoginGate .login-status.error{color:#a33f46}
+    #accountLoginGate .login-foot{text-align:center;color:#805f50;font-size:12px;padding:1px 0 0}
+    #accountLoginGate .login-foot span{color:#cf7888;font-weight:800}
+    #accountLoginGate .login-checking{display:flex;align-items:center;justify-content:center;gap:10px;min-height:46px;color:#795b4e;font-weight:700;font-size:14px}
+    #accountLoginGate .login-spinner{width:18px;height:18px;border:2px solid #e9cfc1;border-top-color:#df8291;border-radius:50%;animation:accountLoginSpin .8s linear infinite}
+    @keyframes accountLoginSpin{to{transform:rotate(360deg)}}
+    @media(min-width:700px){#accountLoginGate{padding-top:24px;padding-bottom:24px}#accountLoginGate .login-shell{max-width:460px}}
+    @media(max-height:700px){#accountLoginGate .login-shell{justify-content:flex-start;gap:8px}#accountLoginGate .login-art{height:90px}#accountLoginGate .login-card{padding:16px}#accountLoginGate .login-field{margin-bottom:9px}}
   `;
   document.head.appendChild(css);
 
@@ -55,7 +98,7 @@
     <section id="sharedAuthCard" role="dialog" aria-modal="true" aria-label="Shared account">
       <button id="sharedAuthClose" type="button" aria-label="Close">×</button>
       <h2>Working Life + LifeLog</h2>
-      <p>Use the same account in both apps. Signing in loads that account's cloud records. Guest records on this device are cleared and are not uploaded.</p>
+      <p>Use the same email and password in both apps. Each app keeps its own signed-in session on this device.</p>
       <label for="sharedAuthEmail">Email</label>
       <input id="sharedAuthEmail" type="email" autocomplete="email" placeholder="you@example.com">
       <label for="sharedAuthPassword">Password</label>
@@ -69,8 +112,147 @@
   document.body.append(panel);
   const $ = id => document.getElementById(id);
   const say = message => { $('sharedAuthStatus').textContent = message; };
-  const open = () => { panel.classList.add('open'); say(''); };
+  const open = () => { if (window.__authInitialized && !window.__sharedSession) { showLoginGate('login'); return; } panel.classList.add('open'); say(''); };
   const close = () => panel.classList.remove('open');
+
+  const loginGate = document.createElement('section');
+  loginGate.id = 'accountLoginGate';
+  loginGate.setAttribute('role', 'dialog');
+  loginGate.setAttribute('aria-modal', 'true');
+  loginGate.setAttribute('aria-label', APP + ' account sign in');
+  const loginArt = APP === 'LifeLog' ? 'assets/bubu-dudu/stickers/33_study_both.png' : 'assets/stickers/01_bubu_dudu_hug.png';
+  const loginTitle = APP === 'LifeLog' ? 'LifeLog' : 'Learning Life';
+  const loginTagline = APP === 'LifeLog' ? 'Your everyday story, one moment at a time ♡' : 'Your daily life companion ♡';
+  const loginPromise = APP === 'LifeLog' ? 'Keep your everyday moments connected.' : 'A little progress each day adds up.';
+  loginGate.innerHTML = `
+    <div class="login-shell">
+      <header class="login-brand"><h1>${loginTitle} <span>♡</span></h1><p>${loginTagline}</p></header>
+      <div class="login-art"><img src="${loginArt}" alt="Bubu and Dudu" onerror="this.hidden=true"></div>
+      <div class="login-intro"><h2 id="accountLoginHeading">Welcome back!</h2><p id="accountLoginSubtitle">${loginPromise}</p></div>
+      <form class="login-card" id="accountLoginForm" novalidate>
+        <div id="accountLoginChecking" class="login-checking"><span class="login-spinner" aria-hidden="true"></span><span>Checking your account…</span></div>
+        <div id="accountLoginCredentials" hidden>
+          <label class="login-field" for="accountLoginEmail"><span>Email address</span><input id="accountLoginEmail" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="Enter your email" required></label>
+          <label class="login-field" id="accountLoginPasswordField" for="accountLoginPassword"><span>Password</span><div class="login-password-row"><input id="accountLoginPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Enter your password"><button class="login-toggle" id="accountLoginPasswordToggle" type="button">Show</button></div></label>
+        </div>
+        <div id="accountLoginRecovery" hidden>
+          <label class="login-field" for="accountLoginNewPassword"><span>New password</span><input id="accountLoginNewPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Create a new password"></label>
+          <label class="login-field" for="accountLoginConfirmPassword"><span>Confirm new password</span><input id="accountLoginConfirmPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Enter the password again"></label>
+        </div>
+        <button class="login-main-button" id="accountLoginSubmit" type="submit" hidden disabled>Log in</button>
+        <div id="accountLoginLoginActions" class="login-alt-row" hidden><button class="login-link" id="accountLoginForgot" type="button">Forgot password?</button></div>
+        <div id="accountLoginSignupActions" hidden><div class="login-separator">or</div><button class="login-secondary" id="accountLoginCreate" type="button">Create account</button></div>
+        <div id="accountLoginBackActions" class="login-alt-row" hidden><button class="login-link" id="accountLoginBack" type="button">Back to sign in</button></div>
+        <p id="accountLoginStatus" class="login-status" role="status" aria-live="polite"></p>
+      </form>
+      <footer class="login-foot"><span>♡</span> Your account syncs securely across your signed-in devices.</footer>
+    </div>`;
+  document.body.append(loginGate);
+  document.body.style.overflow = 'hidden';
+  let loginMode = 'checking';
+  let passwordRecoveryFlow = false;
+  function setLoginStatus(message, isError = false) {
+    const status = $('accountLoginStatus');
+    status.textContent = message || '';
+    status.classList.toggle('error', !!isError);
+  }
+  function showLoginGate(mode = 'login', message = '') {
+    loginMode = mode;
+    loginGate.hidden = false;
+    document.body.style.overflow = 'hidden';
+    const checking = $('accountLoginChecking');
+    const credentials = $('accountLoginCredentials');
+    const recovery = $('accountLoginRecovery');
+    const loginActions = $('accountLoginLoginActions');
+    const signupActions = $('accountLoginSignupActions');
+    const backActions = $('accountLoginBackActions');
+    const submit = $('accountLoginSubmit');
+    const checkingMode = mode === 'checking';
+    checking.hidden = !checkingMode;
+    credentials.hidden = checkingMode || mode === 'updatePassword';
+    recovery.hidden = mode !== 'updatePassword';
+    loginActions.hidden = mode !== 'login';
+    signupActions.hidden = mode !== 'login';
+    backActions.hidden = mode === 'login' || mode === 'checking';
+    $('accountLoginHeading').textContent = mode === 'signup' ? 'Create your account' : mode === 'forgot' ? 'Reset your password' : mode === 'updatePassword' ? 'Choose a new password' : mode === 'checking' ? 'Welcome!' : 'Welcome back!';
+    $('accountLoginSubtitle').textContent = mode === 'signup' ? 'Start your personal space with one account.' : mode === 'forgot' ? 'We will email you a secure password-reset link.' : mode === 'updatePassword' ? 'Choose a new password for your account.' : mode === 'checking' ? 'Checking your secure account session.' : loginPromise;
+    submit.textContent = mode === 'signup' ? 'Create account' : mode === 'forgot' ? 'Send reset link' : mode === 'updatePassword' ? 'Save new password' : 'Log in';
+    submit.hidden = checkingMode;
+    submit.disabled = checkingMode;
+    $('accountLoginPasswordField').hidden = mode === 'forgot';
+    $('accountLoginPassword').autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
+    setLoginStatus(message);
+    if (!checkingMode) setTimeout(() => (mode === 'updatePassword' ? $('accountLoginNewPassword') : $('accountLoginEmail')).focus({preventScroll:true}), 80);
+  }
+  function hideLoginGate() {
+    loginGate.hidden = true;
+    document.body.style.overflow = '';
+    passwordRecoveryFlow = false;
+  }
+  $('accountLoginCreate').addEventListener('click', () => showLoginGate('signup'));
+  $('accountLoginForgot').addEventListener('click', () => {
+    if (!$('accountLoginEmail').value.trim()) { setLoginStatus('Enter your email address first.'); $('accountLoginEmail').focus(); return; }
+    showLoginGate('forgot');
+  });
+  $('accountLoginBack').addEventListener('click', () => showLoginGate('login'));
+  $('accountLoginPasswordToggle').addEventListener('click', () => {
+    const input = $('accountLoginPassword');
+    const showing = input.type === 'text';
+    input.type = showing ? 'password' : 'text';
+    $('accountLoginPasswordToggle').textContent = showing ? 'Show' : 'Hide';
+  });
+  $('accountLoginForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const submit = $('accountLoginSubmit');
+    submit.disabled = true;
+    try {
+      if (loginMode === 'updatePassword') {
+        const password = $('accountLoginNewPassword').value;
+        const confirm = $('accountLoginConfirmPassword').value;
+        if (password.length < 8) throw new Error('Use at least 8 characters for your password.');
+        if (password !== confirm) throw new Error('Your passwords do not match.');
+        const { data, error } = await client.auth.updateUser({ password });
+        if (error) throw error;
+        passwordRecoveryFlow = false;
+        if (data?.user) update(window.__sharedSession || (await client.auth.getSession()).data?.session || null);
+        setLoginStatus('Password updated successfully. Opening your app…');
+        hideLoginGate();
+        return;
+      }
+      const email = $('accountLoginEmail').value.trim();
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Enter a valid email address.');
+      if (loginMode === 'forgot') {
+        const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+        if (error) throw error;
+        showLoginGate('login', 'Password-reset link sent. Check your email, then open the link on this device.');
+        return;
+      }
+      const password = $('accountLoginPassword').value;
+      if (password.length < 8) throw new Error('Enter a password with at least 8 characters.');
+      if (loginMode === 'signup') {
+        const { data, error } = await client.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
+        if (error) throw error;
+        if (data?.session) {
+          update(data.session);
+          setLoginStatus('Account created. Opening your app…');
+          hideLoginGate();
+        } else {
+          showLoginGate('login', 'Account created. Check your email to confirm your address, then sign in here.');
+          $('accountLoginEmail').value = email;
+        }
+      } else {
+        const { data, error } = await client.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        update(data?.session || null);
+        if (data?.session) hideLoginGate();
+        else setLoginStatus('Sign-in completed, but no session was returned. Try again.');
+      }
+    } catch (error) {
+      setLoginStatus(error?.message || 'Unable to complete that request. Please try again.', true);
+    } finally {
+      if (!loginGate.hidden) submit.disabled = false;
+    }
+  });
   launcher.addEventListener('click', open);
   $('sharedAuthClose').addEventListener('click', close);
   panel.addEventListener('click', e => { if (e.target === panel) close(); });
@@ -258,12 +440,37 @@
     window.__sharedSession = session || null;
     ensureSettingsCard(session);
     window.dispatchEvent(new CustomEvent('shared-auth-change', { detail: { session, app: APP } }));
+    if (session && !passwordRecoveryFlow) hideLoginGate();
+    else if (!session && window.__authInitialized) showLoginGate('login');
   }
+  window.__authInitialized = false;
   client.auth.getSession().then(({ data, error }) => {
-    if (error) console.error(error);
+    window.__authInitialized = true;
+    if (error) {
+      console.error(error);
+      showLoginGate('login', 'Could not check your saved session. Check your connection and sign in again.');
+      return;
+    }
     update(data?.session || null);
+    if (!data?.session) showLoginGate('login');
+  }).catch(error => {
+    window.__authInitialized = true;
+    console.error('Could not initialize account session:', error);
+    showLoginGate('login', 'Could not check your account session. Check your connection and try again.');
   });
-  client.auth.onAuthStateChange((_event, session) => update(session));
+  client.auth.onAuthStateChange((event, session) => {
+    if (event === 'PASSWORD_RECOVERY') {
+      passwordRecoveryFlow = true;
+      window.__sharedSession = session || null;
+      ensureSettingsCard(session);
+      window.dispatchEvent(new CustomEvent('shared-auth-change', { detail: { session, app: APP } }));
+      showLoginGate('updatePassword');
+      return;
+    }
+    if (event === 'SIGNED_OUT') passwordRecoveryFlow = false;
+    window.__authInitialized = true;
+    update(session);
+  });
   // Do not observe the whole document: updating the settings card creates childList
   // mutations and can cause an endless MutationObserver loop on mobile browsers.
 })();
