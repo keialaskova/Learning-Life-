@@ -97,6 +97,7 @@
     #accountLoginGate .login-intro p{margin:0;color:#7b5b4d;font-size:14px;line-height:1.4}
     #accountLoginGate .login-card{width:100%;border:1px solid rgba(220,166,139,.56);border-radius:25px;padding:clamp(18px,5vw,25px);background:rgba(255,251,244,.94);box-shadow:0 14px 35px rgba(119,78,53,.12);backdrop-filter:blur(8px)}
     #accountLoginGate .login-field{display:block;margin:0 0 13px}
+    #accountLoginGate [hidden]{display:none!important}
     #accountLoginGate .login-field label{display:block;margin:0 0 6px;font-size:13px;font-weight:800;color:#5d3d30}
     #accountLoginGate .login-field input{width:100%;min-height:48px;border:1px solid #e2cfc1;border-radius:14px;padding:12px 14px;background:#fffaf6;color:#493328;font:inherit;font-size:15px;outline:none}
     #accountLoginGate .login-field input:focus{border-color:#df8291;box-shadow:0 0 0 3px rgba(223,130,145,.18)}
