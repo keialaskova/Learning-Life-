@@ -993,3 +993,16 @@ body[data-theme="dark"] #settingsScreen #sharedAccountSettings button.secondary 
   border: 1px solid #536575 !important;
   color: #f7f4f0 !important;
 }
+
+
+/* v15: persistent viewport navigation, reliable quick-add target, and More ordering. */
+.app-frame{min-height:100dvh;padding-bottom:calc(82px + env(safe-area-inset-bottom));}
+.bottom-nav{position:fixed!important;left:50%!important;right:auto!important;bottom:0!important;transform:translateX(-50%);width:min(100%,480px);z-index:1000!important;padding-bottom:max(8px,env(safe-area-inset-bottom));box-shadow:0 -3px 12px #65443712;}
+@media(min-width:600px){.bottom-nav{width:100%;}}
+.screen{padding-bottom:calc(92px + env(safe-area-inset-bottom));}
+.dashboard-screen{padding-bottom:calc(100px + env(safe-area-inset-bottom));}
+.feature-screen{overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(112px + env(safe-area-inset-bottom));}
+.small-add{position:relative;z-index:5;flex:0 0 36px;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;pointer-events:auto;}
+.home-task-empty{margin:10px 2px 2px;color:#8d7768;font-size:14px;}
+.nav-item[data-page="calendar"] span{font-size:24px;}
+.nav-item[data-page="more"] span{font-size:31px;line-height:.8;font-weight:900;}
