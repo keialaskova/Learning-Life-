@@ -99,7 +99,7 @@
     #accountLoginGate .login-field{display:block;margin:0 0 13px}
     #accountLoginGate [hidden]{display:none!important}
     #accountLoginGate .login-field label{display:block;margin:0 0 6px;font-size:13px;font-weight:800;color:#5d3d30}
-    #accountLoginGate .login-field input{width:100%;min-height:48px;border:1px solid #e2cfc1;border-radius:14px;padding:12px 14px;background:#fffaf6;color:#493328;font:inherit;font-size:15px;outline:none}
+    #accountLoginGate .login-field input{position:relative;z-index:2;pointer-events:auto;user-select:text;-webkit-user-select:text;touch-action:manipulation;width:100%;min-height:48px;border:1px solid #e2cfc1;border-radius:14px;padding:12px 14px;background:#fffaf6;color:#493328;font:inherit;font-size:15px;outline:none}
     #accountLoginGate .login-field input:focus{border-color:#df8291;box-shadow:0 0 0 3px rgba(223,130,145,.18)}
     #accountLoginGate .login-password-row{display:flex;gap:7px;align-items:center}
     #accountLoginGate .login-password-row input{flex:1;min-width:0}
@@ -113,6 +113,7 @@
     #accountLoginGate .login-separator:before,#accountLoginGate .login-separator:after{content:"";height:1px;flex:1;background:#e4cfc2}
     #accountLoginGate .login-status{min-height:18px;margin:12px 0 0;color:#805246;font-size:12px;line-height:1.45;text-align:center;overflow-wrap:anywhere}
     #accountLoginGate .login-status.error{color:#a33f46}
+    #accountLoginGate #accountLoginOtpCode{text-align:center;letter-spacing:.35em;font-size:22px;font-weight:850;font-variant-numeric:tabular-nums}
     #accountLoginGate .login-foot{text-align:center;color:#805f50;font-size:12px;padding:1px 0 0}
     #accountLoginGate .login-foot span{color:#cf7888;font-weight:800}
     #accountLoginGate .login-checking{display:flex;align-items:center;justify-content:center;gap:10px;min-height:46px;color:#795b4e;font-weight:700;font-size:14px}
@@ -170,12 +171,15 @@
           <label class="login-field" for="accountLoginEmail"><span>Email address</span><input id="accountLoginEmail" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="Enter your email" required></label>
           <label class="login-field" id="accountLoginPasswordField" for="accountLoginPassword"><span>Password</span><div class="login-password-row"><input id="accountLoginPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Enter your password"><button class="login-toggle" id="accountLoginPasswordToggle" type="button">Show</button></div></label>
         </div>
+        <div id="accountLoginOtp" hidden>
+          <label class="login-field" for="accountLoginOtpCode"><span>Six-digit email code</span><input id="accountLoginOtpCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" aria-label="Six-digit email sign-in code"></label>
+        </div>
         <div id="accountLoginRecovery" hidden>
           <label class="login-field" for="accountLoginNewPassword"><span>New password</span><input id="accountLoginNewPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Create a new password"></label>
           <label class="login-field" for="accountLoginConfirmPassword"><span>Confirm new password</span><input id="accountLoginConfirmPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Enter the password again"></label>
         </div>
         <button class="login-main-button" id="accountLoginSubmit" type="submit" hidden disabled>Log in</button>
-        <div id="accountLoginLoginActions" class="login-alt-row" hidden><button class="login-link" id="accountLoginForgot" type="button">Forgot password?</button></div>
+        <div id="accountLoginLoginActions" class="login-alt-row" hidden><button class="login-link" id="accountLoginForgot" type="button">Forgot password?</button><button class="login-link" id="accountLoginUseCode" type="button">Sign in with email code</button></div>
         <div id="accountLoginSignupActions" hidden><div class="login-separator">or</div><button class="login-secondary" id="accountLoginCreate" type="button">Create account</button></div>
         <div id="accountLoginBackActions" class="login-alt-row" hidden><button class="login-link" id="accountLoginBack" type="button">Back to sign in</button></div>
         <p id="accountLoginStatus" class="login-status" role="status" aria-live="polite"></p>
@@ -198,26 +202,43 @@
     const checking = $('accountLoginChecking');
     const credentials = $('accountLoginCredentials');
     const recovery = $('accountLoginRecovery');
+    const otp = $('accountLoginOtp');
     const loginActions = $('accountLoginLoginActions');
     const signupActions = $('accountLoginSignupActions');
     const backActions = $('accountLoginBackActions');
     const submit = $('accountLoginSubmit');
     const checkingMode = mode === 'checking';
+    const emailCodeMode = mode === 'emailCode';
+    const verifyEmailCodeMode = mode === 'verifyEmailCode';
     checking.hidden = !checkingMode;
     credentials.hidden = checkingMode || mode === 'updatePassword';
     recovery.hidden = mode !== 'updatePassword';
+    otp.hidden = !verifyEmailCodeMode;
+    $('accountLoginEmail').readOnly = verifyEmailCodeMode;
+    // Explicitly reactivate recovery inputs: some mobile browsers/webviews can
+    // retain disabled/read-only state when returning from an email deep link.
+    for (const id of ['accountLoginNewPassword','accountLoginConfirmPassword']) {
+      const field = $(id);
+      field.disabled = false;
+      field.readOnly = false;
+      field.setAttribute('aria-disabled', 'false');
+    }
     loginActions.hidden = mode !== 'login';
     signupActions.hidden = mode !== 'login';
     backActions.hidden = mode === 'login' || mode === 'checking';
-    $('accountLoginHeading').textContent = mode === 'signup' ? 'Create your account' : mode === 'forgot' ? 'Reset your password' : mode === 'updatePassword' ? 'Choose a new password' : mode === 'checking' ? 'Welcome!' : 'Welcome back!';
-    $('accountLoginSubtitle').textContent = mode === 'signup' ? 'Start your personal space with one account.' : mode === 'forgot' ? 'We will email you a secure password-reset link.' : mode === 'updatePassword' ? 'Choose a new password for your account.' : mode === 'checking' ? 'Checking your secure account session.' : loginPromise;
-    submit.textContent = mode === 'signup' ? 'Create account' : mode === 'forgot' ? 'Send reset link' : mode === 'updatePassword' ? 'Save new password' : 'Log in';
+    $('accountLoginHeading').textContent = mode === 'signup' ? 'Create your account' : mode === 'forgot' ? 'Reset your password' : mode === 'updatePassword' ? 'Choose a new password' : emailCodeMode ? 'Sign in with email code' : verifyEmailCodeMode ? 'Enter your sign-in code' : mode === 'checking' ? 'Welcome!' : 'Welcome back!';
+    $('accountLoginSubtitle').textContent = mode === 'signup' ? 'Start your personal space with one account.' : mode === 'forgot' ? 'We will email you a secure password-reset link.' : mode === 'updatePassword' ? 'Choose a new password for your account.' : emailCodeMode ? 'We will send a one-time code to your email address.' : verifyEmailCodeMode ? 'Enter the six-digit code sent to your email.' : mode === 'checking' ? 'Checking your secure account session.' : loginPromise;
+    submit.textContent = mode === 'signup' ? 'Create account' : mode === 'forgot' ? 'Send reset link' : mode === 'updatePassword' ? 'Save new password' : emailCodeMode ? 'Send login code' : verifyEmailCodeMode ? 'Verify code & sign in' : 'Log in';
     submit.hidden = checkingMode;
     submit.disabled = checkingMode;
-    $('accountLoginPasswordField').hidden = mode === 'forgot';
+    $('accountLoginPasswordField').hidden = ['forgot','emailCode','verifyEmailCode'].includes(mode);
     $('accountLoginPassword').autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
     setLoginStatus(message);
-    if (!checkingMode) setTimeout(() => (mode === 'updatePassword' ? $('accountLoginNewPassword') : $('accountLoginEmail')).focus({preventScroll:true}), 80);
+    if (!checkingMode) setTimeout(() => {
+      const target = mode === 'updatePassword' ? $('accountLoginNewPassword') : verifyEmailCodeMode ? $('accountLoginOtpCode') : $('accountLoginEmail');
+      if (mode === 'updatePassword') { target.disabled = false; target.readOnly = false; }
+      target.focus({preventScroll:true});
+    }, 180);
   }
   function hideLoginGate() {
     loginGate.hidden = true;
@@ -225,6 +246,8 @@
     passwordRecoveryFlow = false;
   }
   $('accountLoginCreate').addEventListener('click', () => showLoginGate('signup'));
+  $('accountLoginUseCode').addEventListener('click', () => showLoginGate('emailCode'));
+  $('accountLoginOtpCode').addEventListener('input', event => { event.currentTarget.value = event.currentTarget.value.replace(/\D/g, '').slice(0, 6); });
   $('accountLoginForgot').addEventListener('click', () => {
     if (!$('accountLoginEmail').value.trim()) { setLoginStatus('Enter your email address first.'); $('accountLoginEmail').focus(); return; }
     showLoginGate('forgot');
@@ -270,6 +293,30 @@
         if (error) throw error;
         $('accountLoginEmail').value = email;
         showLoginGate('login', 'If this email belongs to an account, a reset link has been requested. Check Inbox and Spam, and open the newest link in this app.');
+        return;
+      }
+      if (loginMode === 'emailCode') {
+        // Existing accounts only: never create a second account through passwordless sign-in.
+        const { error } = await client.auth.signInWithOtp({
+          email,
+          options: { shouldCreateUser: false }
+        });
+        if (error) throw error;
+        $('accountLoginEmail').value = email;
+        $('accountLoginOtpCode').value = '';
+        showLoginGate('verifyEmailCode', 'A sign-in code has been requested. Check your inbox and spam folder, then enter the six-digit code.');
+        return;
+      }
+      if (loginMode === 'verifyEmailCode') {
+        const token = $('accountLoginOtpCode').value.trim();
+        if (!/^\d{6}$/.test(token)) throw new Error('Enter the six-digit code from your email.');
+        const { data, error } = await client.auth.verifyOtp({ email, token, type: 'email' });
+        if (error) throw error;
+        if (!data?.session) throw new Error('The code was accepted but no sign-in session was returned. Please try again.');
+        update(data.session);
+        $('accountLoginPassword').value = '';
+        $('accountLoginOtpCode').value = '';
+        hideLoginGate();
         return;
       }
       const password = $('accountLoginPassword').value;
