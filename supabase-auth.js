@@ -1,6 +1,6 @@
 /* Shared account UI for Working Life + LifeLog. Public publishable key only. */
 (() => {
-  const URL = 'https://myfloagvfezyzingzalm.supabase.co';
+  const SUPABASE_URL = 'https://myfloagvfezyzingzalm.supabase.co';
   const KEY = 'sb_publishable_bMglm0BEn9zLLYXndSUF2w_QpdpH-Zt';
   const APP = (document.currentScript?.dataset.app || (location.pathname.toLowerCase().includes('lifelog') ? 'lifelog' : 'working-life')) === 'lifelog' ? 'LifeLog' : 'Working Life';
   function readAuthCallbackParams() {
@@ -54,7 +54,7 @@
     document.body.append(fallback);
     return;
   }
-  const client = window.supabase.createClient(URL, KEY, {
+  const client = window.supabase.createClient(SUPABASE_URL, KEY, {
     auth: { storageKey: 'working_life_auth_v1', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' }
   });
   window.sharedSupabase = client;
