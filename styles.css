@@ -774,3 +774,128 @@ body.night-mode .cancel-money{background:#344452!important;color:#fffaf5!importa
 body.night-mode .transaction-symbol{background:#3b3445!important;color:#fffaf5!important}
 
 .work-pay-estimate{display:grid;gap:8px;padding:14px;margin:14px 0;border:1px solid var(--wl-border,#dce3e9);border-radius:14px;background:var(--wl-surface-2,#edf1f5)}.work-pay-estimate label{font-size:13px;font-weight:750}.work-pay-estimate input{width:100%;padding:11px;border:1px solid #cbd5df;border-radius:10px;font:inherit}.work-pay-estimate strong{font-size:17px}.work-pay-estimate small{color:var(--muted,#777);line-height:1.45}body[data-theme="dark"] .work-pay-estimate{background:#1c2934;border-color:#465563;color:#fffaf5}body[data-theme="dark"] .work-pay-estimate label,body[data-theme="dark"] .work-pay-estimate strong{color:#fffaf5}body[data-theme="dark"] .work-pay-estimate small{color:#c4cbd2}body[data-theme="dark"] .work-pay-estimate input{background:#111820;color:#fffaf5;border-color:#667687}
+
+/* v12 — global Night Mode contrast repair. Keep existing artwork and accent colors. */
+body[data-theme="dark"] .feature-screen {
+  color: var(--wl-text) !important;
+}
+body[data-theme="dark"] .feature-screen :where(h1,h2,h3,h4,h5,p,label,span,b,strong,small,li,legend,dt,dd,th,td,a,button,summary,div) {
+  color: var(--wl-text) !important;
+  opacity: 1 !important;
+  text-shadow: none;
+}
+body[data-theme="dark"] .feature-screen :where(p,small,.muted,.helper-text,.empty-state,.feature-empty,.setting-row small,.support-chat-status,.support-thread-meta) {
+  color: var(--wl-muted) !important;
+}
+body[data-theme="dark"] .feature-screen :where(.feature-panel,.settings-card,.report-tile,.note-card,.journal-card,.bible-card,.about-card,.health-panel,.health-history-card,.debt-card,.savings-total-card,.simple-row,.reminder-card,.settings-list,.more-card,.feature-empty-card,[class*="card"],[class*="panel"],[class*="tile"],[style*="background"]) {
+  background-color: var(--wl-surface) !important;
+  color: var(--wl-text) !important;
+  border-color: var(--wl-border) !important;
+}
+body[data-theme="dark"] .feature-screen :where(button,.filter-chip,[role="tab"],[role="button"]) {
+  background-color: var(--wl-surface-2) !important;
+  border-color: var(--wl-border) !important;
+  color: var(--wl-text) !important;
+}
+body[data-theme="dark"] .feature-screen :where(button.active,[aria-selected="true"],.active .filter-chip,.settings-save,.feature-fab,.small-add,.add-button,.primary-button) {
+  background-color: #d97786 !important;
+  border-color: #d97786 !important;
+  color: #ffffff !important;
+}
+body[data-theme="dark"] .feature-screen :where(input,select,textarea) {
+  background-color: #111b25 !important;
+  border-color: #536575 !important;
+  color: #f7f4f0 !important;
+  color-scheme: dark;
+}
+body[data-theme="dark"] .feature-screen :where(input,select,textarea)::placeholder {
+  color: #aebbc7 !important;
+  opacity: 1 !important;
+}
+body[data-theme="dark"] .feature-screen :where(input[type="checkbox"],input[type="radio"]) {
+  accent-color: #e98291;
+}
+body[data-theme="dark"] .feature-screen :where(table,tr,td,th,hr,.divider,.list-row,.task-row,.goal-row,.setting-row,.simple-row,.note-card,.health-history-card) {
+  border-color: var(--wl-border) !important;
+}
+body[data-theme="dark"] .feature-screen :where(.selected,.completed,.status-pill,.tag,.badge) {
+  color: #ffffff !important;
+}
+
+/* Chat with Admin */
+.chat-admin-screen{padding-bottom:calc(88px + env(safe-area-inset-bottom));}
+.support-more-card{position:relative;}
+.more-unread{position:absolute;right:40px;top:13px;}
+.support-unread{display:inline-flex;align-items:center;justify-content:center;min-width:21px;height:21px;padding:0 6px;border-radius:999px;background:#df7182;color:#fff!important;font-size:11px;font-weight:800;line-height:1;}
+.support-unread[hidden]{display:none!important;}
+.support-signin-card{max-width:520px;margin:18px auto;padding:26px 22px;border:1px solid #ead6d0;border-radius:20px;background:#fffaf7;color:#57433e;text-align:center;box-shadow:0 8px 24px rgba(80,48,42,.07);}
+.support-chat-symbol{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 12px;border-radius:50%;background:#f9e2e6;color:#c8677b;font-size:30px;}
+.support-signin-card h2{margin:0 0 8px;font-size:20px;}
+.support-signin-card p{color:#756762;line-height:1.5;font-size:13px;margin:0 auto 16px;max-width:380px;}
+.support-chat-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:14px 0 0;min-height:55vh;}
+.support-chat-layout.hidden,.support-admin-list.hidden{display:none!important;}
+.support-inbox,.support-thread{min-width:0;border:1px solid #eadbd5;border-radius:18px;background:#fffdfb;overflow:hidden;}
+.support-inbox{padding:14px;}
+.support-inbox h2{margin:0 0 4px;font-size:17px;}
+.support-inbox>p{margin:0 0 12px;color:#81736e;font-size:12px;}
+.support-conversation-list{display:grid;gap:7px;max-height:32vh;overflow:auto;}
+.support-conversation-item{width:100%;display:grid;gap:4px;text-align:left;border:1px solid #eadbd5;border-radius:12px;background:#fff8f5;padding:11px;cursor:pointer;}
+.support-conversation-item.active{border-color:#dc8794;background:#fff0f2;}
+.support-conversation-item strong{font-size:13px;overflow-wrap:anywhere;}
+.support-conversation-item small,.support-item-meta{font-size:11px;color:#82746f;overflow-wrap:anywhere;}
+.support-item-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.support-thread{display:flex;flex-direction:column;min-height:52vh;}
+.support-thread-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 15px;border-bottom:1px solid #eee0dc;background:#fff9f7;}
+.support-thread-header h2{font-size:16px;margin:0;}
+.support-thread-header p{font-size:11px;color:#887a75;margin:3px 0 0;}
+.support-resolve-button{border:1px solid #ddbdc2;border-radius:999px;background:#fff;color:#83515a;padding:7px 10px;font-size:11px;font-weight:700;}
+.support-messages{display:flex;flex:1;flex-direction:column;gap:11px;min-height:220px;max-height:54vh;overflow:auto;padding:14px;background:#fffdfb;}
+.support-empty{margin:auto;color:#938783;font-size:13px;text-align:center;line-height:1.5;max-width:260px;}
+.support-message{display:flex;justify-content:flex-start;}
+.support-message.mine{justify-content:flex-end;}
+.support-message-bubble{max-width:min(86%,460px);padding:10px 12px;border-radius:15px 15px 15px 4px;background:#f3eeeb;color:#403733;overflow-wrap:anywhere;}
+.support-message.mine .support-message-bubble{border-radius:15px 15px 4px 15px;background:#f8e1e6;color:#593e45;}
+.support-message-bubble p{margin:0;white-space:pre-wrap;font-size:13px;line-height:1.45;}
+.support-message-bubble img{display:block;max-width:100%;max-height:260px;margin-top:5px;border-radius:10px;object-fit:contain;}
+.support-message-meta{display:block;margin-top:6px;font-size:10px;opacity:.78;}
+.support-composer{display:flex;align-items:flex-end;gap:8px;padding:11px;border-top:1px solid #eee0dc;background:#fff9f7;}
+.support-attachment-button{display:grid;place-items:center;flex:0 0 38px;height:38px;border:1px solid #e5ccd0;border-radius:50%;background:#fff0f2;color:#a95768;font-size:24px;cursor:pointer;}
+.support-composer-fields{display:grid;gap:4px;flex:1;min-width:0;}
+.support-composer textarea{box-sizing:border-box;width:100%;resize:vertical;min-height:40px;max-height:120px;border:1px solid #e4d4cf;border-radius:13px;background:#fff;color:#453b37;padding:10px 11px;font:13px/1.4 system-ui,sans-serif;}
+.support-composer-fields small{font-size:10px;color:#8a7771;overflow-wrap:anywhere;}
+.support-composer button[type="submit"]{flex:0 0 40px;height:40px;border:0;border-radius:50%;background:#df8290;color:#fff;font-size:18px;}
+.support-composer button:disabled{opacity:.5;}
+.support-chat-status{min-height:16px;padding:0 13px 8px;margin:0;background:#fff9f7;color:#81736e;font-size:11px;}
+@media(min-width:720px){.support-chat-layout{grid-template-columns:minmax(220px,280px) minmax(0,1fr);align-items:stretch}.support-conversation-list{max-height:58vh}.support-thread{min-height:65vh}.support-messages{max-height:66vh;}}
+@media(max-width:390px){.support-thread-header{padding:11px}.support-messages{padding:10px}.support-composer{gap:6px;padding:8px}.support-message-bubble{max-width:92%;}}
+body[data-theme="dark"] .support-signin-card,
+body[data-theme="dark"] .support-inbox,
+body[data-theme="dark"] .support-thread,
+body[data-theme="dark"] .support-messages,
+body[data-theme="dark"] .support-thread-header,
+body[data-theme="dark"] .support-composer,
+body[data-theme="dark"] .support-chat-status{background:#1c2934!important;color:#f7f4f0!important;border-color:#465563!important;}
+body[data-theme="dark"] .support-signin-card p,
+body[data-theme="dark"] .support-inbox>p,
+body[data-theme="dark"] .support-thread-header p,
+body[data-theme="dark"] .support-conversation-item small,
+body[data-theme="dark"] .support-item-meta,
+body[data-theme="dark"] .support-empty{color:#c4cbd2!important;}
+body[data-theme="dark"] .support-conversation-item{background:#22313e!important;border-color:#465563!important;color:#f7f4f0!important;}
+body[data-theme="dark"] .support-conversation-item.active{background:#3a2c38!important;border-color:#d97786!important;}
+body[data-theme="dark"] .support-message-bubble{background:#283744!important;color:#f7f4f0!important;}
+body[data-theme="dark"] .support-message.mine .support-message-bubble{background:#523541!important;color:#fff!important;}
+body[data-theme="dark"] .support-composer textarea{background:#111820!important;color:#fffaf5!important;border-color:#667687!important;}
+body[data-theme="dark"] .support-resolve-button{background:#344452!important;color:#fffaf5!important;border-color:#667687!important;}
+
+
+/* Level Up — inherits the active app theme; the game layer does not replace it. */
+.levelup-home-card{width:100%;display:flex;align-items:center;gap:11px;text-align:left;margin:0 0 12px;padding:12px 14px;border:1px solid var(--wl-border,#ead5c7);border-radius:18px;background:var(--wl-surface,#fffaf4);color:var(--wl-text,#563326);box-shadow:0 3px 10px #754e2b12}
+.levelup-home-icon{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:14px;background:var(--wl-surface-2,#fbe0e5);font-size:23px;color:var(--wl-text,#563326)}
+.levelup-home-copy{display:grid;gap:3px;flex:1;min-width:0}.levelup-home-copy>b{font-size:12px;letter-spacing:.06em;text-transform:uppercase}.levelup-home-copy>strong{font-size:14px}.levelup-home-copy>small{font-size:11px;color:var(--wl-muted,#8a7569)}
+.levelup-home-track,.levelup-track{display:block;height:9px;overflow:hidden;border-radius:99px;background:var(--wl-surface-2,#efe5df);border:1px solid var(--wl-border,#e7cbb9)}.levelup-home-track i,.levelup-track span{display:block;width:0;height:100%;border-radius:99px;background:#d98291;transition:width .25s ease}.levelup-home-arrow{font-size:25px;color:var(--wl-muted,#8a7569)}
+.levelup-screen{padding-bottom:calc(96px + env(safe-area-inset-bottom))}.levelup-hero-card,.levelup-section,.levelup-savings-settings{background:var(--wl-surface,#fffaf4);color:var(--wl-text,#563326);border:1px solid var(--wl-border,#ead5c7);border-radius:18px;padding:15px;margin:12px 0;box-shadow:0 3px 10px #754e2b0b}.levelup-eyebrow{font-size:10px;font-weight:850;letter-spacing:.12em;color:var(--wl-muted,#8a7569)}.levelup-hero-card h2{font-size:23px;margin:6px 0}.levelup-total{font-size:17px;font-weight:850;margin:4px 0 13px}.levelup-track{height:13px}.levelup-progress-line{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:11px;color:var(--wl-muted,#8a7569)}.levelup-progress-line b{color:var(--wl-text,#563326)}.levelup-gentle-note{font-size:12px;line-height:1.5;color:var(--wl-muted,#8a7569);margin:13px 0 0}.levelup-section{padding:14px}.levelup-section .feature-panel-heading{margin:0 0 10px}.levelup-stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.levelup-stat{display:grid;gap:2px;padding:11px;border-radius:13px;background:var(--wl-surface-2,#f4ede7);border:1px solid var(--wl-border,#ead5c7)}.levelup-stat b{font-size:20px}.levelup-stat small{font-size:11px;color:var(--wl-muted,#8a7569)}.levelup-badges{display:grid;gap:8px}.levelup-badge{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--wl-border,#ead5c7);border-radius:13px;background:var(--wl-surface-2,#f4ede7);opacity:.72}.levelup-badge.earned{opacity:1;border-color:#d99ba5}.levelup-badge-icon{font-size:22px}.levelup-badge>div{display:grid;gap:2px;flex:1;min-width:0}.levelup-badge small{font-size:11px;color:var(--wl-muted,#8a7569)}.levelup-badge strong{font-size:10px}.levelup-history{display:grid;gap:0}.levelup-history-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--wl-border,#ead5c7)}.levelup-history-row:last-child{border-bottom:0}.levelup-history-row>div{display:grid;gap:3px;min-width:0}.levelup-history-row b{font-size:12px;overflow-wrap:anywhere}.levelup-history-row small{font-size:10px;color:var(--wl-muted,#8a7569)}.levelup-history-row>strong{white-space:nowrap;font-size:12px;color:#23865f}.levelup-history-row.reversed>strong{color:#bd5963}.levelup-empty,.levelup-status{font-size:12px;line-height:1.5;color:var(--wl-muted,#8a7569)}.levelup-savings-settings h2{font-size:15px;margin:0 0 4px}.levelup-savings-settings p,.levelup-savings-settings small{font-size:11px;line-height:1.5;color:var(--wl-muted,#8a7569)}.levelup-savings-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}.levelup-savings-row label{grid-column:1/-1;font-size:12px;font-weight:750}.levelup-savings-row input{width:100%;min-width:0;padding:10px;border:1px solid var(--wl-border,#dce3e9);border-radius:10px;background:var(--wl-surface-2,#edf1f5);color:var(--wl-text,#263442)}.levelup-savings-row button{border:0;border-radius:10px;padding:11px;background:#d98291;color:#fff;font-weight:800}
+.support-admin-reminder{margin:10px 0;padding:13px 15px;border:1px solid var(--wl-border,#ead5c7);border-radius:15px;background:var(--wl-surface,#fffaf4);color:var(--wl-text,#563326)}.support-admin-reminder p{margin:5px 0;font-size:12px;line-height:1.5}.support-admin-reminder small{font-size:10px;color:var(--wl-muted,#8a7569)}
+@media(min-width:600px){.levelup-screen{padding-left:clamp(24px,4vw,64px);padding-right:clamp(24px,4vw,64px)}.levelup-screen>.levelup-hero-card,.levelup-screen>.levelup-section,.levelup-screen>.levelup-savings-settings,.levelup-screen>.levelup-status{max-width:850px;margin-left:auto;margin-right:auto}.levelup-stats-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.levelup-badges{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.levelup-reward-list{display:grid;gap:0;margin:4px 0 10px}.levelup-reward-list>div{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--wl-border,#ead5c7);font-size:12px}.levelup-reward-list>div:last-child{border-bottom:0}.levelup-reward-list b{white-space:nowrap;color:var(--wl-text,#563326)}

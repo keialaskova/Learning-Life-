@@ -18,7 +18,7 @@
     'learningLifeMoneyV1', 'learningLifeDebtTrackerV1',
     'learningLifeNotesV1', 'learningLifeGoalsV1', 'learningLifeTasksV1',
     'learningLifeHabitsV1', 'learningLifeRemindersV1', 'learningLifeJournalV1',
-    'learningLifeSavings', 'learningLifeSavingsTotal',
+    'learningLifeSavings', 'learningLifeSavingsTotal', 'learningLifeLevelUpSettingsV1',
     'learningLifeCalendarEventsV1', 'learningLifeHealthLogsV1',
     'learningLifeBibleVerseDay', 'learningLifeBibleVerseIndex',
     'learningLifeBibleReflectionsV1', 'learningLifeBiblePrayersV1',
