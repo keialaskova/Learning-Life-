@@ -288,7 +288,12 @@
       }
       attachRealtime(); await updateUnreadCount(); say('Connected. Messages are saved to your account.');
     } catch (error) {
-      say('Support chat setup is not complete: ' + (error.message || 'Check the Supabase chat setup.'));
+      const message = error?.message || 'Check the Supabase chat setup.';
+      if (/learning_life_support_admins|schema cache|PGRST205|does not exist/i.test(message)) {
+        say('Chat database is not installed or its API schema has not refreshed. First run CHAT-WITH-ADMIN-SUPABASE-SETUP.sql in the Supabase SQL Editor, refresh the schema, then assign your existing account as Admin.');
+      } else {
+        say('Support chat could not connect: ' + message);
+      }
     }
   }
 

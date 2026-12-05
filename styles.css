@@ -899,3 +899,97 @@ body[data-theme="dark"] .support-resolve-button{background:#344452!important;col
 @media(min-width:600px){.levelup-screen{padding-left:clamp(24px,4vw,64px);padding-right:clamp(24px,4vw,64px)}.levelup-screen>.levelup-hero-card,.levelup-screen>.levelup-section,.levelup-screen>.levelup-savings-settings,.levelup-screen>.levelup-status{max-width:850px;margin-left:auto;margin-right:auto}.levelup-stats-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.levelup-badges{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .levelup-reward-list{display:grid;gap:0;margin:4px 0 10px}.levelup-reward-list>div{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--wl-border,#ead5c7);font-size:12px}.levelup-reward-list>div:last-child{border-bottom:0}.levelup-reward-list b{white-space:nowrap;color:var(--wl-text,#563326)}
+
+
+/* v14 — targeted contrast and control styling from the mobile screenshot review.
+   The existing Light / Dark / Original palettes and all artwork remain unchanged. */
+body[data-theme="dark"] #goalsScreen .feature-empty {
+  background: #22313e !important;
+  border-color: #536575 !important;
+  color: #d2dbe3 !important;
+}
+body[data-theme="dark"] #goalsScreen .goal-progress {
+  background: #3b4653 !important;
+}
+
+/* Bible subpage headings sit on a deliberately pastel beach header, so use dark ink. */
+body[data-theme="dark"] #bibleScreen .bible-page-heading .bible-page-title h2 {
+  color: #26394a !important;
+  text-shadow: none !important;
+}
+body[data-theme="dark"] #bibleScreen .bible-page-heading .bible-page-title p {
+  color: #465e70 !important;
+}
+
+/* Keep the About navigation pills legible on their light-pink surfaces. */
+body[data-theme="dark"] #aboutScreen .about-tags span {
+  background: #e8a0aa !important;
+  color: #302832 !important;
+}
+
+/* Reset data card and its actions use app-native controls instead of browser defaults. */
+.reset-data-card {
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid #e7d9cc;
+  border-radius: 18px;
+  background: #fffaf5;
+  color: #553d32;
+}
+.reset-data-card h2 { margin: 0 0 8px; font-size: 20px; }
+.reset-data-card > p { margin: 0 0 14px; line-height: 1.5; font-size: 13px; }
+.reset-data-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+.reset-data-button {
+  appearance: none;
+  border: 1px solid #d8aab0;
+  border-radius: 999px;
+  background: #f5dce1;
+  color: #68434b;
+  padding: 10px 14px;
+  min-height: 42px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.reset-data-button:focus-visible { outline: 3px solid #e98291; outline-offset: 2px; }
+.reset-data-status { min-height: 18px; margin: 10px 0 0 !important; overflow-wrap: anywhere; }
+body[data-theme="dark"] #settingsScreen .reset-data-card {
+  background: var(--wl-surface) !important;
+  border-color: var(--wl-border) !important;
+  color: var(--wl-text) !important;
+}
+body[data-theme="dark"] #settingsScreen .reset-data-card h2 { color: var(--wl-text) !important; }
+body[data-theme="dark"] #settingsScreen .reset-data-card > p { color: var(--wl-muted) !important; }
+body[data-theme="dark"] #settingsScreen .reset-data-button {
+  background: #d97786 !important;
+  border-color: #d97786 !important;
+  color: #ffffff !important;
+}
+body[data-theme="dark"] #settingsScreen .reset-data-status { color: var(--wl-muted) !important; }
+
+/* Shared account is injected at runtime; target it directly so the app theme wins. */
+body[data-theme="dark"] #settingsScreen #sharedAccountSettings {
+  background: var(--wl-surface) !important;
+  border: 1px solid var(--wl-border) !important;
+  color: var(--wl-text) !important;
+  border-radius: 18px;
+  box-shadow: 0 5px 18px rgba(0,0,0,.2);
+}
+body[data-theme="dark"] #settingsScreen #sharedAccountSettings h2 { color: var(--wl-text) !important; }
+body[data-theme="dark"] #settingsScreen #sharedAccountSettings p { color: var(--wl-muted) !important; }
+body[data-theme="dark"] #settingsScreen #sharedAccountSettings button {
+  min-height: 42px;
+  border-radius: 999px;
+  font-weight: 750;
+  cursor: pointer;
+}
+body[data-theme="dark"] #settingsScreen #sharedAccountSettings button.primary {
+  background: #d97786 !important;
+  color: #ffffff !important;
+}
+body[data-theme="dark"] #settingsScreen #sharedAccountSettings button.secondary {
+  background: #2d4050 !important;
+  border: 1px solid #536575 !important;
+  color: #f7f4f0 !important;
+}

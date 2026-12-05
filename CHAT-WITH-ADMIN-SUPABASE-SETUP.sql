@@ -217,3 +217,6 @@ do $$ begin
 exception when duplicate_object then null; when undefined_object then null; end $$;
 
 -- No existing Learning Life, LifeLog, wallet, or work-session rows are deleted or changed.
+
+-- Ask the Supabase REST API to refresh its table/function schema cache.
+notify pgrst, 'reload schema';

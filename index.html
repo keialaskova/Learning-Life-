@@ -11,7 +11,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="description" content="Learning Life — your daily life companion">
 <title>Learning Life</title>
-<link rel="stylesheet" href="styles.css?v=20261205-levelup-v13">
+<link rel="stylesheet" href="styles.css?v=20261205-levelup-v14">
 </head>
 <body>
 <div class="app-frame">
@@ -386,7 +386,7 @@
         <div class="setting-row"><span><b>Default Bible Version</b><small>Used in the Bible Reader and Daily Verse</small></span><select id="bibleVersionSetting"><option value="kjv">King James Version (KJV)</option><option value="web">World English Bible (WEB)</option><option value="asv">American Standard Version (ASV)</option></select></div>
         <button id="saveSettings" class="settings-save" type="button">Save settings</button><p id="settingsStatus" class="settings-status" aria-live="polite"></p>
       </section>
-      <section class="settings-card" style="margin:16px 0;padding:16px;border:1px solid #e7d9cc;border-radius:16px;background:#fffaf5;color:#553d32"><h2>Reset data</h2><p>Delete this account's records from the cloud and connected devices. Your sign-in and app preferences are kept. You must verify your password and type RESET.</p><button type="button" id="resetWorkingLifeSettings" class="secondary">Reset Working Life data</button><button type="button" id="resetBothAppSettings" class="secondary">Reset both apps' data</button><p id="resetSettingsStatus" aria-live="polite"></p></section>
+      <section class="settings-card reset-data-card"><h2>Reset data</h2><p>Delete this account's records from the cloud and connected devices. Your sign-in and app preferences are kept. You must verify your password and type RESET.</p><div class="reset-data-actions"><button type="button" id="resetWorkingLifeSettings" class="reset-data-button">Reset Working Life data</button><button type="button" id="resetBothAppSettings" class="reset-data-button">Reset both apps' data</button></div><p id="resetSettingsStatus" class="reset-data-status" aria-live="polite"></p></section>
     </main>
 
     <main id="bibleScreen" class="feature-screen hidden" aria-label="Bible and Devotional">
@@ -523,7 +523,7 @@
 <script src="shared-wallet-sync.js?v=20261205-chat-v12" data-app="working-life"></script>
 <script src="shared-work-sessions-sync.js?v=20261205-chat-v12" data-app="working-life"></script>
 <script src="level-up.js?v=20261205-levelup-v13" data-app="working-life"></script>
-<script src="support-chat.js?v=20261205-levelup-v13"></script>
+<script src="support-chat.js?v=20261205-levelup-v14"></script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", function () {
