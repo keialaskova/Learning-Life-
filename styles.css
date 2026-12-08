@@ -1006,3 +1006,79 @@ body[data-theme="dark"] #settingsScreen #sharedAccountSettings button.secondary 
 .home-task-empty{margin:10px 2px 2px;color:#8d7768;font-size:14px;}
 .nav-item[data-page="calendar"] span{font-size:24px;}
 .nav-item[data-page="more"] span{font-size:31px;line-height:.8;font-weight:900;}
+
+
+/* Phase 2 — shared theme palettes and responsive safety refinements.
+   These are color/layout-only adjustments; page structure and app features remain unchanged. */
+body[data-theme="original"] {
+  color-scheme: light;
+  --wl-page:#edf7ff; --wl-surface:#fffdf8; --wl-surface-2:#e1f1fc;
+  --wl-text:#34495d; --wl-muted:#5f778e; --wl-border:#c9dfef; --wl-accent:#72add4;
+  background:var(--wl-page)!important; color:var(--wl-text)!important;
+}
+body[data-theme="green-nature"] {
+  color-scheme:light;
+  --wl-page:#eef5e9; --wl-surface:#fffdf7; --wl-surface-2:#e2ecd9;
+  --wl-text:#354c3a; --wl-muted:#687968; --wl-border:#cbdcc4; --wl-accent:#789b6c;
+  background:var(--wl-page)!important; color:var(--wl-text)!important;
+}
+body[data-theme="original"] :is(.app-frame,.dashboard-screen,.dashboard,.screen:not(.welcome-screen):not(.loading-screen),.calendar-screen,.money-screen,.feature-screen),
+body[data-theme="green-nature"] :is(.app-frame,.dashboard-screen,.dashboard,.screen:not(.welcome-screen):not(.loading-screen),.calendar-screen,.money-screen,.feature-screen) {
+  background:var(--wl-page)!important; color:var(--wl-text)!important;
+}
+body[data-theme="original"] :is(.top-banner,.feature-header,.calendar-header,.money-header),
+body[data-theme="green-nature"] :is(.top-banner,.feature-header,.calendar-header,.money-header) {
+  background:linear-gradient(180deg,var(--wl-surface-2),var(--wl-page))!important; color:var(--wl-text)!important;
+}
+body[data-theme="original"] :is(.tasks-card,.reminder-card,.stat-card,.home-overview-card,.feature-panel,.simple-row,.journal-card,.bible-card,.about-card,.report-tile,.settings-card,.more-card,.calendar-month-card,.day-schedule-card,.debt-card,.health-panel,.health-history-card,.schedule-page-card,.note-card,.wallet-list,.transaction-list,.summary-tile,.savings-total-card),
+body[data-theme="green-nature"] :is(.tasks-card,.reminder-card,.stat-card,.home-overview-card,.feature-panel,.simple-row,.journal-card,.bible-card,.about-card,.report-tile,.settings-card,.more-card,.calendar-month-card,.day-schedule-card,.debt-card,.health-panel,.health-history-card,.schedule-page-card,.note-card,.wallet-list,.transaction-list,.summary-tile,.savings-total-card) {
+  background:var(--wl-surface)!important; color:var(--wl-text)!important; border-color:var(--wl-border)!important;
+}
+body[data-theme="original"] :is(.simple-row-details,.simple-row-title,.feature-panel h2,.feature-panel h3,.journal-card h2,.journal-card p,.bible-card h2,.about-card h2,.report-tile strong,.setting-row b,.wallet-name,.wallet-balance,.calendar-month-card h2,.day-schedule-card h2,.schedule-row,.task-row,.home-overview-card h3,.debt-card,.note-card,.health-history-card),
+body[data-theme="green-nature"] :is(.simple-row-details,.simple-row-title,.feature-panel h2,.feature-panel h3,.journal-card h2,.journal-card p,.bible-card h2,.about-card h2,.report-tile strong,.setting-row b,.wallet-name,.wallet-balance,.calendar-month-card h2,.day-schedule-card h2,.schedule-row,.task-row,.home-overview-card h3,.debt-card,.note-card,.health-history-card) {color:var(--wl-text)!important}
+body[data-theme="original"] :is(.feature-screen p,.feature-screen small,.simple-row-meta,.setting-row small,.money-hint,.transaction-info small,.weekday-row),
+body[data-theme="green-nature"] :is(.feature-screen p,.feature-screen small,.simple-row-meta,.setting-row small,.money-hint,.transaction-info small,.weekday-row) {color:var(--wl-muted)!important}
+body[data-theme="original"] :is(input,select,textarea),body[data-theme="green-nature"] :is(input,select,textarea) {
+  color:var(--wl-text)!important; background:var(--wl-surface)!important; border-color:var(--wl-border)!important; color-scheme:light;
+}
+body[data-theme="original"] .bottom-nav,body[data-theme="green-nature"] .bottom-nav {background:var(--wl-surface)!important;color:var(--wl-text)!important;border-color:var(--wl-border)!important}
+body[data-theme="original"] .feature-screen :where([class*="card"],[class*="panel"],[class*="tile"]),body[data-theme="green-nature"] .feature-screen :where([class*="card"],[class*="panel"],[class*="tile"]) {background-color:var(--wl-surface);border-color:var(--wl-border)}
+body[data-theme="original"] .feature-screen :where(button,input,select,textarea),body[data-theme="green-nature"] .feature-screen :where(button,input,select,textarea) {color:var(--wl-text)}
+body[data-theme="original"] .nav-item.active {background:#72add4!important;color:#18364a!important}
+body[data-theme="green-nature"] .nav-item.active {background:#789b6c!important;color:#243f2a!important}
+body[data-motion="off"] *,body[data-motion="off"] *::before,body[data-motion="off"] *::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after {animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+@media(max-width:599px) {
+  .bottom-nav {left:env(safe-area-inset-left)!important;right:env(safe-area-inset-right)!important;width:auto!important;transform:none!important}
+}
+@media(max-width:380px) {
+  .dashboard,.feature-screen,.calendar-screen,.money-screen {padding-left:12px;padding-right:12px}
+  .bottom-nav {gap:2px;padding-left:4px;padding-right:4px}
+  .nav-item b {font-size:11px}
+}
+@media(min-width:600px) {
+  html,body {width:100%;min-width:0;overflow-x:hidden}
+  .app-frame {width:100%!important;max-width:none!important;margin:0;border-radius:0}
+  .screen {width:100%;min-width:0}
+  .top-banner {height:clamp(190px,25vh,280px)!important}
+  .dashboard {width:100%;max-width:1240px;margin-inline:auto;padding-left:clamp(24px,4vw,72px);padding-right:clamp(24px,4vw,72px)}
+  .feature-screen {padding-left:clamp(18px,3vw,40px);padding-right:clamp(18px,3vw,40px)}
+  .bottom-nav {left:0!important;right:0!important;transform:none!important;width:100%!important}
+  .calendar-month-card,.day-schedule-card,.money-summary,.feature-panel,.settings-card,.bible-card,.about-card {margin-left:auto;margin-right:auto}
+  .calendar-month-card,.day-schedule-card {max-width:900px}
+  .money-summary,.feature-panel,.settings-card,.bible-card,.about-card {max-width:1000px}
+}
+@media(min-width:900px) {
+  .home-overview-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dashboard {padding-left:clamp(48px,5vw,96px);padding-right:clamp(48px,5vw,96px)}
+}
+@media(orientation:landscape) {
+  .bottom-nav {left:env(safe-area-inset-left)!important;right:env(safe-area-inset-right)!important;width:auto!important;transform:none!important}
+}
+@media(orientation:landscape) and (max-height:600px) {
+  .screen {min-height:100dvh}
+  .feature-screen,.calendar-screen,.money-screen {padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+  .bottom-nav {padding-top:5px;padding-bottom:max(5px,env(safe-area-inset-bottom))}
+}

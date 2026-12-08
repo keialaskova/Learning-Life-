@@ -1,4 +1,3 @@
-
 {
   "id": "./",
   "name": "Learning Life",
@@ -8,9 +7,9 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#ffead8",
-  "theme_color": "#a9def7",
+  "orientation": "any",
+  "background_color": "#f4f6f8",
+  "theme_color": "#f4f6f8",
   "icons": [
     {
       "src": "./assets/Icons/icon-192.png",

@@ -21,6 +21,10 @@
   let accountReady = false;
   let resetting = false;
 
+  const localDate = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
   const status = message => {
     const el = document.getElementById('sharedAccountSettingsStatus');
     if (el) el.textContent = message;
@@ -36,7 +40,7 @@
     wallet: t.wallet || '',
     from_wallet: t.from || '',
     to_wallet: t.to || '',
-    transaction_date: t.date || new Date().toISOString().slice(0, 10),
+    transaction_date: t.date || localDate(),
     updated_at: t.updatedAt || new Date().toISOString(),
     is_deleted: !!t.isDeleted
   });

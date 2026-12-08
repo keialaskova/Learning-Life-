@@ -72,7 +72,7 @@
  if(!Array.isArray(moneyData.deletedTransactions))moneyData.deletedTransactions=[];
  if(!Array.isArray(moneyData.transactions))moneyData.transactions=[];
  let workSessionsReportData=[];try{const cached=JSON.parse(localStorage.getItem('learningLifeWorkSessionsReportCacheV1')||'[]');if(Array.isArray(cached))workSessionsReportData=cached;}catch{}
- let moneyType='income',moneyFilter='all';
+ let moneyType='income',moneyFilter='all',editingMoneyTransactionId=null;
  const peso=n=>'₱'+Number(n||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
  const saveMoney=()=>localStorage.setItem(moneyKey,JSON.stringify(moneyData));
  const moneyEl=id=>document.getElementById(id);
@@ -81,7 +81,7 @@
    try{const v=JSON.parse(localStorage.getItem('learningLifeSavings')||'null');if(Array.isArray(v))return v.reduce((s,x)=>s+Number(x.amount||0),0);if(typeof v==='number')return v;
    const n=JSON.parse(localStorage.getItem('learningLifeSavingsTotal')||'0');return Number(n)||0}catch{return 0}
  }
- function fillWalletSelect(id,selected){const el=moneyEl(id);if(!el)return;el.innerHTML='';moneyData.wallets.filter(w=>w.status!=='archived').forEach(w=>{const o=document.createElement('option');o.value=w.id;o.textContent=w.name;el.append(o)});if(selected&&walletById(selected)?.status!=='archived')el.value=selected}
+ function fillWalletSelect(id,selected){const el=moneyEl(id);if(!el)return;el.innerHTML='';moneyData.wallets.filter(w=>w.status!=='archived').forEach(w=>{const o=document.createElement('option');o.value=w.id;o.textContent=w.name;el.append(o)});const selectedWallet=selected?walletById(selected):null;if(selectedWallet?.status==='archived'){const o=document.createElement('option');o.value=selectedWallet.id;o.textContent=selectedWallet.name+' · Archived (existing transaction)';o.selected=true;el.append(o);}else if(selectedWallet)el.value=selected;}
  function walletRow(w,manage=false){const row=document.createElement('div');row.className='wallet-row'+(w.status==='archived'?' wallet-row-archived':'');const icon=document.createElement('span');icon.className='wallet-emoji';icon.textContent=w.icon||'👛';const name=document.createElement('span');name.className='wallet-name';name.textContent=w.name+(w.status==='archived'?' · Archived':'');const balance=document.createElement('strong');balance.className='wallet-balance';balance.textContent=peso(w.balance);row.append(icon,name,balance);if(manage){const actions=document.createElement('div');actions.className='wallet-row-actions';const edit=document.createElement('button');edit.type='button';edit.textContent='Edit';edit.addEventListener('click',()=>renameWallet(w.id));const archive=document.createElement('button');archive.type='button';archive.textContent=w.status==='archived'?'Restore':'Archive';archive.addEventListener('click',()=>toggleWalletArchive(w.id));const del=document.createElement('button');del.type='button';del.textContent='Delete';del.className='wallet-delete';del.disabled=moneyData.transactions.some(t=>t.wallet===w.id||t.from===w.id||t.to===w.id);del.title=del.disabled?'This wallet has transaction history. Archive it instead.':'Delete unused wallet';del.addEventListener('click',()=>deleteWallet(w.id));actions.append(edit,archive,del);row.append(actions);}return row}
  function walletIsUsed(id){const w=walletById(id);const labels=new Set([w?.name,...(w?.aliases||[])].filter(Boolean).map(x=>String(x).toLowerCase()));return moneyData.transactions.some(t=>t.wallet===id||t.from===id||t.to===id||labels.has(String(t.walletName||t.wallet||'').toLowerCase())||labels.has(String(t.fromWalletName||t.from||'').toLowerCase())||labels.has(String(t.toWalletName||t.to||'').toLowerCase()))}
  function walletChanged(){saveMoney();renderMoney();window.dispatchEvent(new CustomEvent('local-wallets-changed'));}
@@ -89,6 +89,7 @@
  function renameWallet(id){const wallet=walletById(id);if(!wallet)return;const name=prompt('Rename wallet:',wallet.name);if(!name||!name.trim())return;const clean=name.trim();if(moneyData.wallets.some(w=>w.id!==id&&w.name.toLowerCase()===clean.toLowerCase())){alert('A wallet with that name already exists.');return}if(clean===wallet.name)return;wallet.aliases=[...new Set([...(wallet.aliases||[]),wallet.name])];wallet.name=clean;wallet.updatedAt=new Date().toISOString();walletChanged();}
  function toggleWalletArchive(id){const wallet=walletById(id);if(!wallet)return;if(wallet.status==='archived'&&moneyData.wallets.some(w=>w.id!==id&&w.status==='active'&&w.name.toLowerCase()===wallet.name.toLowerCase())){alert('Another active wallet already uses this name. Rename one wallet before restoring it.');return;}if(wallet.status!=='archived'&&walletIsUsed(id)){if(!confirm('This wallet has transaction history. Archive it? Existing records will remain, but the wallet will no longer be available for new transactions.'))return;}wallet.status=wallet.status==='archived'?'active':'archived';wallet.updatedAt=new Date().toISOString();walletChanged();}
  function deleteWallet(id){const wallet=walletById(id);if(!wallet)return;if(walletIsUsed(id)){alert('This wallet has transaction history and cannot be deleted. Archive it instead.');return}if(!confirm('Delete the unused wallet “'+wallet.name+'”?'))return;moneyData.deletedWallets.push({id:String(wallet.id),name:wallet.name,icon:wallet.icon||'👛',aliases:Array.isArray(wallet.aliases)?wallet.aliases:[],createdAt:wallet.createdAt||new Date().toISOString(),status:'deleted',deletedAt:new Date().toISOString(),updatedAt:new Date().toISOString()});moneyData.wallets=moneyData.wallets.filter(w=>w.id!==id);walletChanged();}
+ function deleteMoneyTransaction(id){const transaction=moneyData.transactions.find(t=>String(t.id)===String(id));if(!transaction)return;if(transaction.syncOriginApp||transaction.debtPaymentId){alert(transaction.debtPaymentId?'This payment is managed by Debt Tracker. Edit or remove it there to keep the debt balance consistent.':'This synced transaction is managed by its original app. Edit or delete it there to keep both apps consistent.');return;}if(!confirm('Delete this transaction? Wallet balances and reports will be recalculated.'))return;moneyData.deletedTransactions.push({...transaction,isDeleted:true,updatedAt:new Date().toISOString()});moneyData.transactions=moneyData.transactions.filter(t=>String(t.id)!==String(id));saveMoney();window.dispatchEvent(new CustomEvent('local-money-changed'));renderMoney();}
  function renderMoney(){
    moneyData.wallets.forEach(w=>w.balance=0);
    moneyData.transactions.forEach(t=>{if(t.kind==='income'){const w=walletById(t.wallet);if(w)w.balance+=t.amount}else if(t.kind==='expense'){const w=walletById(t.wallet);if(w)w.balance-=t.amount}else if(t.kind==='transfer'){const a=walletById(t.from),b=walletById(t.to);if(a)a.balance-=t.amount;if(b)b.balance+=t.amount}});
@@ -103,10 +104,12 @@
    const list=moneyEl('transactionList');list.innerHTML='';
    const items=[...moneyData.transactions].reverse().filter(t=>moneyFilter==='all'||t.kind===moneyFilter);
    if(!items.length){const empty=document.createElement('p');empty.className='money-hint';empty.textContent='No transactions yet. Add income or expenses to get started.';list.append(empty)}
-   items.forEach(t=>{const row=document.createElement('div');row.className='money-transaction';const sym=document.createElement('span');sym.className='transaction-symbol';sym.textContent=t.kind==='income'?'⬆':t.kind==='expense'?'⬇':'⇄';const info=document.createElement('div');info.className='transaction-info';const title=document.createElement('b');title.textContent=t.description;const sub=document.createElement('small');const kindLabel=t.kind==='income'&&t.incomeType==='salary'?'Salary · ':'';sub.textContent=kindLabel+t.date+' · '+(t.kind==='transfer'?`${walletById(t.from)?.name||t.fromWalletName||'Wallet'} → ${walletById(t.to)?.name||t.toWalletName||'Wallet'}`:(walletById(t.wallet)?.name||t.walletName||'Wallet'));info.append(title,sub);const value=document.createElement('strong');value.className='transaction-value '+(t.kind==='income'?'income':t.kind==='expense'?'expense':'');value.textContent=(t.kind==='income'?'+':t.kind==='expense'?'−':'')+peso(t.amount);row.append(sym,info,value);list.append(row)});
+   items.forEach(t=>{const row=document.createElement('div');row.className='money-transaction';const sym=document.createElement('span');sym.className='transaction-symbol';sym.textContent=t.kind==='income'?'⬆':t.kind==='expense'?'⬇':'⇄';const info=document.createElement('div');info.className='transaction-info';const title=document.createElement('b');title.textContent=t.description;const sub=document.createElement('small');const kindLabel=t.kind==='income'&&t.incomeType==='salary'?'Salary · ':'';sub.textContent=kindLabel+t.date+' · '+(t.kind==='transfer'?`${walletById(t.from)?.name||t.fromWalletName||'Wallet'} → ${walletById(t.to)?.name||t.toWalletName||'Wallet'}`:(walletById(t.wallet)?.name||t.walletName||'Wallet'));info.append(title,sub);const value=document.createElement('strong');value.className='transaction-value '+(t.kind==='income'?'income':t.kind==='expense'?'expense':'');value.textContent=(t.kind==='income'?'+':t.kind==='expense'?'−':'')+peso(t.amount);row.append(sym,info,value);if(!t.syncOriginApp&&!t.debtPaymentId){const actions=document.createElement('div');actions.className='wallet-row-actions';const edit=document.createElement('button');edit.type='button';edit.textContent='Edit';edit.addEventListener('click',()=>t.kind==='transfer'?openTransfer(t.id):openTransaction(t.kind,t.id));const del=document.createElement('button');del.type='button';del.textContent='Delete';del.addEventListener('click',()=>deleteMoneyTransaction(t.id));actions.append(edit,del);row.append(actions);}else{const tag=document.createElement('small');tag.textContent=t.debtPaymentId?'Managed in Debt Tracker': 'Synced · edit in source app';tag.className='money-hint';row.append(tag);}list.append(row)});
  }
  function showMoneyTab(tab){document.querySelectorAll('.money-tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));['overview','transactions','wallets'].forEach(k=>moneyEl('money-'+k).classList.toggle('hidden',k!==tab))}
 
+ // Store calendar dates as local dates; UTC ISO strings are for timestamps/instants only.
+ const localDateISO=(date=new Date())=>`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
  // Debt Tracker: separate from regular transactions, with outgoing/incoming payments linked to Money Tracker.
  const debtStoreKey='learningLifeDebtTrackerV1';
  const defaultDebtCategories=['Shopee','Credit Card','Loan'];
@@ -120,12 +123,12 @@
  const saveDebtData=()=>localStorage.setItem(debtStoreKey,JSON.stringify(debtData));
  const debtMoney=n=>'₱'+Number(n||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
  let debtView='owe',debtCategoryFilter='All';
- const debtToday=()=>new Date().toISOString().slice(0,10);
+ const debtToday=()=>localDateISO();
  const debtPaymentsFor=id=>debtData.payments.filter(p=>p.debtId===id);
  const debtPaid=d=>debtPaymentsFor(d.id).reduce((s,p)=>s+Number(p.amount||0),0);
  const debtBalance=d=>Math.max(0,Number(d.principal||0)-debtPaid(d));
  const debtPaidMonths=d=>Math.min(Number(d.months||1),Math.floor((debtPaid(d)+0.000001)/Math.max(0.01,Number(d.monthlyPayment||1))));
- function debtAddMonths(dateString,months){const d=new Date(dateString+'T12:00:00');const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+months);const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return d.toISOString().slice(0,10)}
+ function debtAddMonths(dateString,months){const d=new Date(dateString+'T12:00:00');const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+months);const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return localDateISO(d)}
  function debtFormatDate(s){if(!s)return 'No due date';return new Date(s+'T12:00:00').toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'})}
  function debtSafeText(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
  function debtNextDue(d){return debtAddMonths(d.firstDueDate,debtPaidMonths(d))}
@@ -308,9 +311,40 @@
  moneyEl('addFullTask').addEventListener('click',()=>{const title=prompt('What task do you need to do?');if(!title||!title.trim())return;const when=prompt('When? Enter Today or Tomorrow','Today')||'Today';tasksData.push({id:Date.now(),title:title.trim(),when:when.trim().toLowerCase()==='today'?'Today':'Tomorrow',done:false});saveFeature('tasks',tasksData);renderFullTasks()});
  // Home dashboard quick-add uses the same persistent task list as the Tasks page.
  const homeTaskHost=document.querySelector('.tasks-card');
+ let sharedTaskReportState=null;
  function renderHomeTasks(){if(!homeTaskHost)return;const rows=tasksData.filter(t=>t.when==='Today');homeTaskHost.querySelectorAll('.task-row,.home-task-empty').forEach(n=>n.remove());const count=homeTaskHost.querySelectorAll('.task-check');const heading=homeTaskHost.querySelector('.section-heading');rows.forEach(t=>{const row=document.createElement('label');row.className='task-row';const check=document.createElement('input');check.type='checkbox';check.className='task-check';check.checked=!!t.done;check.addEventListener('change',()=>{t.done=check.checked;saveFeature('tasks',tasksData);if(window.LevelUp){const key=`working-life:task_completed:${t.id}`;if(t.done)window.LevelUp.award('task_completed',t.id,'Completed task: '+t.title);else window.LevelUp.reverseEvent(key);}renderHomeTasks();renderFullTasks();});const title=document.createElement('span');title.textContent=t.title;row.append(check,title);homeTaskHost.append(row);});if(!rows.length){const empty=document.createElement('p');empty.className='home-task-empty';empty.textContent='No tasks for today. Tap + to add one.';homeTaskHost.append(empty);}const done=rows.filter(t=>t.done).length;const counter=moneyEl('taskCount');if(counter)counter.textContent=done+'/'+rows.length;}
- const homeAdd=homeTaskHost?.querySelector('.small-add');if(homeAdd)homeAdd.addEventListener('click',()=>{const title=prompt('What task do you need to do today?');if(!title||!title.trim())return;const task={id:Date.now(),title:title.trim(),when:'Today',done:false};tasksData.push(task);saveFeature('tasks',tasksData);renderHomeTasks();renderFullTasks();});
+ const homeAdd=homeTaskHost?.querySelector('.small-add');if(homeAdd)homeAdd.addEventListener('click',()=>{if(window.learningLifeSharedTasksReady){window.dispatchEvent(new CustomEvent('learning-life-open-shared-tasks'));return;}const title=prompt('What task do you need to do today?');if(!title||!title.trim())return;const task={id:Date.now(),title:title.trim(),when:'Today',done:false};tasksData.push(task);saveFeature('tasks',tasksData);renderHomeTasks();renderFullTasks();});
  renderHomeTasks();
+ // Signed-in dashboards read task status from the same shared records LifeLog updates.
+ function renderSharedHomeTasks(detail){
+   if(!detail||!homeTaskHost)return;
+   if(!detail.userId||!Array.isArray(detail.tasks)){window.learningLifeSharedTasksReady=false;sharedTaskReportState=null;renderHomeTasks();if(!moneyEl('reportsScreen')?.classList.contains('hidden'))renderReports();return;}
+   sharedTaskReportState={userId:detail.userId,tasks:detail.tasks,completions:Array.isArray(detail.completions)?detail.completions:[]};
+   if(!moneyEl('reportsScreen')?.classList.contains('hidden'))renderReports();
+   const today=todayISO();
+   const rows=detail.tasks.filter(t=>{
+     if(t.task_type!=='task'||!t.is_active)return false;
+     const due=String(t.due_date||'').slice(0,10),schedule=String(t.schedule_text||'').trim().toLowerCase();
+     if(due&&due>today)return false;
+     if(schedule==='tomorrow'||schedule.startsWith('tomorrow '))return false;
+     const dateMatch=schedule.match(/\b(\d{4}-\d{2}-\d{2})\b/);
+     if(dateMatch&&dateMatch[1]>today)return false;
+     return true;
+   }).slice(0,4);
+   const completed=new Set((detail.completions||[]).filter(c=>c.task_id&&String(c.source_app||'lifelog')!=='').map(c=>String(c.task_id)));
+   homeTaskHost.querySelectorAll('.task-row,.home-task-empty').forEach(n=>n.remove());
+   rows.forEach(t=>{
+     const row=document.createElement('div');row.className='task-row'+(completed.has(String(t.id))?' is-complete':'');
+     const title=safeText('span','',t.title||'Untitled task');
+     const status=safeText('small','shared-home-task-status',completed.has(String(t.id))?'Completed in LifeLog':'Open in Tasks');
+     const copy=document.createElement('div');copy.className='shared-home-task-copy';copy.append(title,status);row.append(copy);homeTaskHost.append(row);
+   });
+   if(!rows.length){const empty=document.createElement('p');empty.className='home-task-empty';empty.textContent='No active tasks yet. Add one from Tasks.';homeTaskHost.append(empty);}
+   const done=rows.filter(t=>completed.has(String(t.id))).length;
+   const counter=moneyEl('taskCount');if(counter)counter.textContent=done+'/'+rows.length;
+ }
+ window.addEventListener('learning-life-shared-tasks-updated',event=>renderSharedHomeTasks(event.detail));
+ window.addEventListener('learning-life-open-shared-tasks',()=>setPage('tasks'));
 
  // Eight additional More pages. Each page has its own browser-local data store.
  const extraKeys={habit:'learningLifeHabitsV1',reminders:'learningLifeRemindersV1',journal:'learningLifeJournalV1',savings:'learningLifeSavings'};
@@ -344,8 +378,22 @@
    const estimatedWorkPay=hourlyRate>0?(totalMinutes/60)*hourlyRate:null;
    const rateInput=moneyEl('workHourlyRate');if(rateInput&&document.activeElement!==rateInput)rateInput.value=hourlyRate>0?String(hourlyRate):'';
    const estimateLabel=moneyEl('workEarningsEstimate');if(estimateLabel)estimateLabel.textContent=estimatedWorkPay===null?'Estimated earnings: Not set':'Estimated earnings: '+peso(estimatedWorkPay);
-   const doneTasks=tasksData.filter(t=>t.done).length,doneGoals=goalsData.filter(g=>g.done).length,habitChecks=habitsData.reduce((n,h)=>n+(h.doneDates||[]).length,0),income=moneyData.transactions.filter(t=>t.kind==='income').reduce((n,t)=>n+t.amount,0),expenses=moneyData.transactions.filter(t=>t.kind==='expense').reduce((n,t)=>n+t.amount,0);
-   const stats=[['Tasks completed',`${doneTasks} / ${tasksData.length}`],['Goals completed',`${doneGoals} / ${goalsData.length}`],['Habit check-ins',String(habitChecks)],['Journal entries',String(journalData.length)],['Money received',peso(income)],['Money spent',peso(expenses)],['Savings balance',peso(savingsData.reduce((n,x)=>n+Number(x.amount||0),0))],['Reminders done',String(remindersData.filter(r=>r.done).length)],['Work time',durationLabel(totalMinutes)],['Work sessions',String(sessions.length)]];
+   let doneTasks=tasksData.filter(t=>t.done).length,taskTotal=tasksData.length,habitChecks=habitsData.reduce((n,h)=>n+(h.doneDates||[]).length,0);
+   if(sharedTaskReportState){
+     const taskDefs=sharedTaskReportState.tasks.filter(t=>t.task_type==='task');
+     const taskIds=new Set(taskDefs.map(t=>String(t.id)));
+     const completedIds=new Set(sharedTaskReportState.completions.filter(c=>taskIds.has(String(c.task_id))).map(c=>String(c.task_id)));
+     doneTasks=completedIds.size;taskTotal=taskDefs.length;
+     const sharedHabits=sharedTaskReportState.tasks.filter(t=>t.task_type==='habit');
+     habitChecks=sharedHabits.reduce((sum,h)=>{
+       const actual=new Set(sharedTaskReportState.completions.filter(c=>String(c.task_id)===String(h.id)).map(c=>String(c.local_date)));
+       const legacy=Array.isArray(h.legacy_snapshot?.doneDates)?h.legacy_snapshot.doneDates:[];
+       legacy.forEach(day=>actual.add(String(day)));
+       return sum+actual.size;
+     },0);
+   }
+   const doneGoals=goalsData.filter(g=>g.done).length,income=moneyData.transactions.filter(t=>t.kind==='income').reduce((n,t)=>n+t.amount,0),expenses=moneyData.transactions.filter(t=>t.kind==='expense').reduce((n,t)=>n+t.amount,0);
+   const stats=[['Tasks completed',`${doneTasks} / ${taskTotal}`],['Goals completed',`${doneGoals} / ${goalsData.length}`],['Habit check-ins',String(habitChecks)],['Journal entries',String(journalData.length)],['Money received',peso(income)],['Money spent',peso(expenses)],['Savings balance',peso(savingsData.reduce((n,x)=>n+Number(x.amount||0),0))],['Reminders done',String(remindersData.filter(r=>r.done).length)],['Work time',durationLabel(totalMinutes)],['Work sessions',String(sessions.length)]];
    if(estimatedWorkPay!==null)stats.push(['Estimated work earnings',peso(estimatedWorkPay)]);
    stats.forEach(([label,value])=>{const card=document.createElement('article');card.className='report-tile';card.append(safeText('small','',label),safeText('strong','',value));host.append(card)});
    const periodLabel=period==='today'?'today':period==='week'?'this week':period==='month'?'this month':'all time';
@@ -456,20 +504,27 @@
    const name=moneyEl('settingsName'),theme=moneyEl('themeSetting'),textSize=moneyEl('textSizeSetting'),bible=moneyEl('bibleVersionSetting');
    if(name)name.value=localStorage.getItem('learningLifeName')||'';
    const savedTheme=localStorage.getItem('learningLifeTheme')||'light';
-   if(theme)theme.value=['light','dark','original'].includes(savedTheme)?savedTheme:'light';
+   if(theme)theme.value=['light','dark','original','green-nature'].includes(savedTheme)?savedTheme:'light';
    if(textSize)textSize.value=localStorage.getItem('learningLifeTextSize')||'normal';
+   const motion=moneyEl('animationSetting');
+   if(motion)motion.value=localStorage.getItem('learningLifeAnimations')==='off'?'off':'on';
    if(bible)bible.value=localStorage.getItem('learningLifeBibleVersion')||'kjv';
  }
  function applyPreferences(){
    const saved=localStorage.getItem('learningLifeTheme')||'light';
-   const theme=['light','dark','original'].includes(saved)?saved:'light';
+   const theme=['light','dark','original','green-nature'].includes(saved)?saved:'light';
    document.body.classList.toggle('night-mode',theme==='dark');
    document.body.classList.toggle('light-mode',theme==='light');
    document.body.classList.toggle('original-mode',theme==='original');
+   document.body.classList.toggle('blue-sky-mode',theme==='original');
+   document.body.classList.toggle('green-nature-mode',theme==='green-nature');
    document.body.dataset.theme=theme;
+   const motionOff=localStorage.getItem('learningLifeAnimations')==='off'||window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+   document.body.dataset.motion=motionOff?'off':'on';
+   document.querySelectorAll('video[autoplay]').forEach(video=>{if(motionOff){video.pause()}else if(!video.paused){return}else{video.play().catch(()=>{})}});
    document.body.classList.toggle('large-text',localStorage.getItem('learningLifeTextSize')==='large');
    const themeColor=document.querySelector('meta[name="theme-color"]');
-   if(themeColor)themeColor.content=theme==='dark'?'#111820':theme==='light'?'#f4f6f8':'#a9def7';
+   if(themeColor)themeColor.content=theme==='dark'?'#17232d':theme==='light'?'#f4f6f8':theme==='green-nature'?'#eaf2e4':'#dff2ff';
  }
  applyPreferences();
  moneyEl('addHabit').addEventListener('click',()=>{const title=prompt('What habit would you like to build?');if(!title||!title.trim())return;habitsData.push({id:Date.now(),title:title.trim(),doneDates:[]});writeArray(extraKeys.habit,habitsData);renderHabits()});
@@ -477,8 +532,10 @@
  document.querySelectorAll('[data-reminder-filter]').forEach(b=>b.addEventListener('click',()=>{reminderFilter=b.dataset.reminderFilter;document.querySelectorAll('[data-reminder-filter]').forEach(x=>x.classList.toggle('active',x===b));renderReminders()}));
  moneyEl('addJournal').addEventListener('click',()=>{const title=prompt('Entry title:');if(!title||!title.trim())return;const body=prompt('Write about your day:');if(body===null)return;const entry={id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())),title:title.trim(),body:body.trim(),date:new Date().toLocaleDateString(),createdAt:Date.now()};journalData.push(entry);writeArray(extraKeys.journal,journalData);if(window.LevelUp)window.LevelUp.award('journal_entry',entry.id,'Journal entry: '+entry.title);renderJournal()});
  const themeControl=moneyEl('themeSetting');
+ const animationControl=moneyEl('animationSetting');
+ if(animationControl)animationControl.addEventListener('change',()=>{localStorage.setItem('learningLifeAnimations',animationControl.value==='off'?'off':'on');applyPreferences()});
  if(themeControl)themeControl.addEventListener('change',()=>{
-   const selected=['light','dark','original'].includes(themeControl.value)?themeControl.value:'light';
+   const selected=['light','dark','original','green-nature'].includes(themeControl.value)?themeControl.value:'light';
    localStorage.setItem('learningLifeTheme',selected);
    applyPreferences();
    const status=moneyEl('settingsStatus');if(status)status.textContent='Appearance saved ♡';
@@ -486,13 +543,14 @@
  moneyEl('saveSettings').addEventListener('click',()=>{
    const name=moneyEl('settingsName').value.trim();
    if(name){localStorage.setItem('learningLifeName',name);const hour=new Date().getHours(),greeting=hour<12?'Good morning':hour<18?'Good afternoon':'Good evening';moneyEl('greeting').innerHTML=`${greeting}, ${escapeHtml(name)}! <span>♡</span>`}
-   const selected=['light','dark','original'].includes(themeControl?.value)?themeControl.value:'light';
+   const selected=['light','dark','original','green-nature'].includes(themeControl?.value)?themeControl.value:'light';
    localStorage.setItem('learningLifeTheme',selected);
    localStorage.setItem('learningLifeTextSize',moneyEl('textSizeSetting').value);
    localStorage.setItem('learningLifeBibleVersion',moneyEl('bibleVersionSetting').value||'kjv');
+   localStorage.setItem('learningLifeAnimations',moneyEl('animationSetting')?.value==='off'?'off':'on');
    applyPreferences();moneyEl('settingsStatus').textContent='Settings saved ♡';refreshBibleVersionLabels();refreshBibleDailyVerse()
  });
- window.addEventListener('storage',event=>{if(event.key==='learningLifeTheme'||event.key==='learningLifeTextSize')applyPreferences()});
+ window.addEventListener('storage',event=>{if(event.key==='learningLifeTheme'||event.key==='learningLifeTextSize'||event.key==='learningLifeAnimations')applyPreferences()});
  moneyEl('newVerse').addEventListener('click',()=>{const current=Number(sessionStorage.getItem('learningLifeBibleVerseIndex')||0);showBibleVerse((current+1)%bibleVerses.length)});
  moneyEl('readDailyVerse').addEventListener('click',()=>{const index=Number(sessionStorage.getItem('learningLifeBibleVerseIndex')||0);openBibleReader(bibleVerses[index]?.[1]||'Psalm 46:10')});
  function changeSavings(sign){const raw=prompt(sign>0?'Amount to save (₱):':'Amount to withdraw (₱):');if(raw===null)return;const amount=Number(raw);if(!(amount>0)){alert('Enter an amount greater than zero.');return}const current=savingsData.reduce((n,x)=>n+Number(x.amount||0),0);if(sign<0&&amount>current){alert('You cannot withdraw more than your recorded savings.');return}const note=prompt('Short description:','Savings')|| (sign>0?'Savings deposit':'Withdrawal');savingsData.push({id:Date.now(),amount:sign*amount,note:note.trim(),date:todayISO()});writeArray(extraKeys.savings,savingsData);renderSavings();moneyEl('savingsTotal').textContent=peso(savingsData.reduce((n,x)=>n+Number(x.amount||0),0));if(window.LevelUp)window.LevelUp.checkSavingsMilestone()}
@@ -643,15 +701,16 @@
  document.querySelectorAll('.money-tab').forEach(b=>b.addEventListener('click',()=>showMoneyTab(b.dataset.tab)));
  moneyEl('reportPeriod')?.addEventListener('change',renderReports);
  moneyEl('workHourlyRate')?.addEventListener('input',()=>{const value=Math.max(0,Number(moneyEl('workHourlyRate').value||0));localStorage.setItem('learningLifeHourlyPayRateV1',String(value));renderReports();});
- function openTransaction(kind){moneyType=kind;moneyEl('moneyModalTitle').textContent=kind==='income'?'Add Income':'Add Expense';moneyEl('moneyIncomeTypeField').classList.toggle('hidden',kind!=='income');moneyEl('moneyIncomeType').value='other';moneyEl('moneyDescription').value='';moneyEl('moneyAmount').value='';moneyEl('moneyDate').value=new Date().toISOString().slice(0,10);fillWalletSelect('moneyWallet');moneyEl('moneyModal').classList.remove('hidden')}
+ function openTransaction(kind,transactionId=null){moneyType=kind;editingMoneyTransactionId=transactionId;const old=transactionId?moneyData.transactions.find(t=>String(t.id)===String(transactionId)):null;if(transactionId&&(!old||old.syncOriginApp||old.debtPaymentId)){alert(old?.debtPaymentId?'This payment is managed by Debt Tracker. Edit it there to keep the debt balance consistent.':'This synced transaction is managed by its original app. Edit it there to keep both apps consistent.');editingMoneyTransactionId=null;return;}moneyEl('moneyModalTitle').textContent=(old?'Edit ':'Add ')+(kind==='income'?'Income':'Expense');moneyEl('moneyIncomeTypeField').classList.toggle('hidden',kind!=='income');moneyEl('moneyIncomeType').value=old?.incomeType||'other';moneyEl('moneyDescription').value=old?.description||'';moneyEl('moneyAmount').value=old?.amount??'';moneyEl('moneyDate').value=old?.date||localDateISO();fillWalletSelect('moneyWallet',old?.wallet);moneyEl('moneyModal').classList.remove('hidden')}
  ['openIncome','transactionAdd'].forEach(id=>moneyEl(id).addEventListener('click',()=>openTransaction('income')));
  moneyEl('openExpense').addEventListener('click',()=>openTransaction('expense'));
- function closeModal(id){moneyEl(id).classList.add('hidden')}
+ function closeModal(id){moneyEl(id).classList.add('hidden');if(id==='moneyModal'||id==='transferModal')editingMoneyTransactionId=null}
  ['closeMoneyModal','cancelMoney'].forEach(id=>moneyEl(id).addEventListener('click',()=>closeModal('moneyModal')));
- moneyEl('moneyForm').addEventListener('submit',e=>{e.preventDefault();const amount=Number(moneyEl('moneyAmount').value);if(!(amount>0))return;moneyData.transactions.push({id:Date.now(),kind:moneyType,description:moneyEl('moneyDescription').value.trim(),incomeType:moneyType==='income'?moneyEl('moneyIncomeType').value:'',amount,wallet:moneyEl('moneyWallet').value,date:moneyEl('moneyDate').value,updatedAt:new Date().toISOString()});saveMoney();window.dispatchEvent(new CustomEvent('local-money-changed'));closeModal('moneyModal');renderMoney();showMoneyTab('transactions')});
- moneyEl('openTransfer').addEventListener('click',()=>{moneyEl('transferDate').value=new Date().toISOString().slice(0,10);fillWalletSelect('fromWallet');fillWalletSelect('toWallet',moneyData.wallets[1]?.id);moneyEl('transferModal').classList.remove('hidden')});
+ moneyEl('moneyForm').addEventListener('submit',e=>{e.preventDefault();const amount=Number(moneyEl('moneyAmount').value),date=moneyEl('moneyDate').value;if(!(amount>0)||!Number.isFinite(amount)||!date)return;const old=editingMoneyTransactionId?moneyData.transactions.find(t=>String(t.id)===String(editingMoneyTransactionId)):null;if(editingMoneyTransactionId&&(!old||old.syncOriginApp)){alert('This transaction can no longer be edited here.');closeModal('moneyModal');return;}const item={...(old||{}),id:old?old.id:Date.now(),kind:moneyType,description:moneyEl('moneyDescription').value.trim(),incomeType:moneyType==='income'?moneyEl('moneyIncomeType').value:'',amount,wallet:moneyEl('moneyWallet').value,date,updatedAt:new Date().toISOString()};if(old)moneyData.transactions=moneyData.transactions.map(t=>String(t.id)===String(old.id)?item:t);else moneyData.transactions.push(item);editingMoneyTransactionId=null;saveMoney();window.dispatchEvent(new CustomEvent('local-money-changed'));closeModal('moneyModal');renderMoney();showMoneyTab('transactions')});
+ function openTransfer(transactionId=null){const old=transactionId?moneyData.transactions.find(t=>String(t.id)===String(transactionId)):null;if(transactionId&&(!old||old.syncOriginApp||old.kind!=='transfer')){alert('This synced transaction is managed by its original app.');return;}editingMoneyTransactionId=transactionId;moneyEl('transferTitle').textContent=old?'Edit Transfer':'Transfer money';moneyEl('transferDate').value=old?.date||localDateISO();moneyEl('transferAmount').value=old?.amount??'';fillWalletSelect('fromWallet',old?.from);fillWalletSelect('toWallet',old?.to||moneyData.wallets[1]?.id);moneyEl('transferModal').classList.remove('hidden')}
+ moneyEl('openTransfer').addEventListener('click',()=>openTransfer());
  ['closeTransferModal','cancelTransfer'].forEach(id=>moneyEl(id).addEventListener('click',()=>closeModal('transferModal')));
- moneyEl('transferForm').addEventListener('submit',e=>{e.preventDefault();const from=moneyEl('fromWallet').value,to=moneyEl('toWallet').value,amount=Number(moneyEl('transferAmount').value);if(from===to){alert('Choose two different wallets.');return}if(!(amount>0)){return}renderMoney();const source=walletById(from);if(!source||source.balance<amount){alert('This wallet does not have enough balance for that transfer.');return}moneyData.transactions.push({id:Date.now(),kind:'transfer',description:'Wallet transfer',amount,from,to,date:moneyEl('transferDate').value});saveMoney();window.dispatchEvent(new CustomEvent('local-money-changed'));closeModal('transferModal');renderMoney();showMoneyTab('transactions')});
+ moneyEl('transferForm').addEventListener('submit',e=>{e.preventDefault();const from=moneyEl('fromWallet').value,to=moneyEl('toWallet').value,amount=Number(moneyEl('transferAmount').value),date=moneyEl('transferDate').value;if(from===to||!from||!to){alert('Choose two different wallets.');return}if(!(amount>0)||!Number.isFinite(amount)||!date)return;const old=editingMoneyTransactionId?moneyData.transactions.find(t=>String(t.id)===String(editingMoneyTransactionId)):null;if(editingMoneyTransactionId&&(!old||old.syncOriginApp||old.kind!=='transfer')){alert('This transfer can no longer be edited here.');closeModal('transferModal');return}renderMoney();const source=walletById(from),available=(source?.balance||0)+(old?.kind==='transfer'&&old.from===from?Number(old.amount||0):0);if(!source||available<amount){alert('This wallet does not have enough balance for that transfer.');return}const item={...(old||{}),id:old?old.id:Date.now(),kind:'transfer',description:old?.description||'Wallet transfer',amount,from,to,date,updatedAt:new Date().toISOString()};if(old)moneyData.transactions=moneyData.transactions.map(t=>String(t.id)===String(old.id)?item:t);else moneyData.transactions.push(item);editingMoneyTransactionId=null;saveMoney();window.dispatchEvent(new CustomEvent('local-money-changed'));closeModal('transferModal');renderMoney();showMoneyTab('transactions')});
  moneyEl('addWallet').addEventListener('click',addWallet);
  document.querySelectorAll('.filter-chip').forEach(b=>b.addEventListener('click',()=>{moneyFilter=b.dataset.filter;document.querySelectorAll('.filter-chip').forEach(x=>x.classList.toggle('active',x===b));renderMoney()}));
 
@@ -662,7 +721,7 @@
  try{const saved=JSON.parse(localStorage.getItem(healthStoreKey)||'[]');healthLogs=Array.isArray(saved)?saved:[]}catch{healthLogs=[]}
  let healthTab='today';
  const saveHealthLogs=()=>localStorage.setItem(healthStoreKey,JSON.stringify(healthLogs));
- const healthToday=()=>new Date().toISOString().slice(0,10);
+ const healthToday=()=>localDateISO();
  const healthEl=id=>document.getElementById(id);
  function healthSetTab(tab){
    healthTab=tab;
@@ -717,7 +776,7 @@
    });
  }
  function renderHealthReports(){
-   const now=new Date(),month=now.toISOString().slice(0,7),rows=healthLogs.filter(r=>(r.date||'').slice(0,7)===month);
+   const now=new Date(),month=localDateISO().slice(0,7),rows=healthLogs.filter(r=>(r.date||'').slice(0,7)===month);
    healthEl('healthReportMonth').textContent=now.toLocaleDateString('en-PH',{month:'long',year:'numeric'});
    healthEl('healthReportDays').textContent=rows.length;
    const sleeps=rows.map(r=>Number(r.sleep)).filter(n=>Number.isFinite(n)&&n>0);
@@ -816,7 +875,7 @@
    if (keys.has('learningLifeBibleVerseDay') || keys.has('learningLifeBibleVerseIndex')) renderBible();
  });
 
- window.moneySyncAdapter={app:'working-life',getTransactions(){const map=t=>({id:String(t.id),kind:t.kind,description:t.incomeType==='salary'&&!/^salary\s*[·:-]/i.test(t.description||'')?'Salary · '+(t.description||''):t.description||'',amount:Number(t.amount||0),wallet:walletById(t.wallet)?.name||t.walletName||'Cash',from:walletById(t.from)?.name||t.fromWalletName||'',to:walletById(t.to)?.name||t.toWalletName||'',date:t.date||new Date().toISOString().slice(0,10),updatedAt:t.updatedAt||t.date&&t.date+'T12:00:00'||new Date().toISOString(),originApp:t.syncOriginApp||'working-life',originId:t.syncOriginId||String(t.id),isSyncedCopy:!!t.syncOriginApp,isDeleted:!!t.isDeleted});return [...moneyData.transactions.map(map),...(moneyData.deletedTransactions||[]).map(map)];},applyRemote(rows){const remoteKeys=new Set(rows.map(r=>String(r.origin_app)+'|'+String(r.origin_transaction_id)));let changed=false;const seenCopies=new Set();moneyData.transactions=moneyData.transactions.filter(t=>{if(!t.syncOriginApp)return true;const k=String(t.syncOriginApp)+'|'+String(t.syncOriginId);if(!remoteKeys.has(k)||seenCopies.has(k))return false;seenCopies.add(k);return true;});for(const r of rows){const originId=String(r.origin_transaction_id),idx=moneyData.transactions.findIndex(t=>(t.syncOriginApp===r.origin_app&&String(t.syncOriginId)===originId)||(r.origin_app==='working-life'&&!t.syncOriginApp&&String(t.id)===originId));if(r.is_deleted){if(idx>=0){moneyData.transactions.splice(idx,1);changed=true;}if(r.origin_app==='working-life'){moneyData.deletedTransactions=Array.isArray(moneyData.deletedTransactions)?moneyData.deletedTransactions:[];if(!moneyData.deletedTransactions.some(t=>String(t.syncOriginId||t.id)===originId)){moneyData.deletedTransactions.push({id:originId,isDeleted:true,updatedAt:r.updated_at||new Date().toISOString(),kind:r.kind,description:r.description,amount:Number(r.amount||0),date:r.transaction_date});changed=true;}}continue;}const resolveWallet=name=>{const w=moneyData.wallets.find(x=>x.status!=='archived'&&x.name.toLowerCase()===String(name||'Cash').toLowerCase())||moneyData.wallets.find(x=>(x.aliases||[]).some(a=>String(a).toLowerCase()===String(name||'').toLowerCase()));return w?.id||'';};const payload={kind:r.kind==='income'?'income':r.kind==='expense'?'expense':'transfer',incomeType:r.kind==='income'&&/^salary\s*[·:-]/i.test(r.description||'')?'salary':'',description:r.description||'Synced transaction',amount:Number(r.amount),wallet:resolveWallet(r.wallet),from:resolveWallet(r.from_wallet),to:resolveWallet(r.to_wallet),walletName:r.wallet||'',fromWalletName:r.from_wallet||'',toWalletName:r.to_wallet||'',date:r.transaction_date||new Date().toISOString().slice(0,10),updatedAt:r.updated_at||new Date().toISOString(),syncOriginApp:r.origin_app,syncOriginId:originId};if(idx>=0){const current=moneyData.transactions[idx],localAt=Date.parse(current.updatedAt||'')||0,remoteAt=Date.parse(payload.updatedAt)||0;if(remoteAt>localAt){moneyData.transactions[idx]={...current,...payload,id:current.id};changed=true;}}else{moneyData.transactions.push({id:'sync-'+r.origin_app+'-'+originId,...payload});changed=true;}}if(changed){localStorage.setItem(moneyKey,JSON.stringify(moneyData));renderMoney();}}};
+ window.moneySyncAdapter={app:'working-life',getTransactions(){const map=t=>({id:String(t.id),kind:t.kind,description:t.incomeType==='salary'&&!/^salary\s*[·:-]/i.test(t.description||'')?'Salary · '+(t.description||''):t.description||'',amount:Number(t.amount||0),wallet:walletById(t.wallet)?.name||t.walletName||'Cash',from:walletById(t.from)?.name||t.fromWalletName||'',to:walletById(t.to)?.name||t.toWalletName||'',date:t.date||localDateISO(),updatedAt:t.updatedAt||t.date&&t.date+'T12:00:00'||new Date().toISOString(),originApp:t.syncOriginApp||'working-life',originId:t.syncOriginId||String(t.id),isSyncedCopy:!!t.syncOriginApp,isDeleted:!!t.isDeleted});return [...moneyData.transactions.map(map),...(moneyData.deletedTransactions||[]).map(map)];},applyRemote(rows){const remoteKeys=new Set(rows.map(r=>String(r.origin_app)+'|'+String(r.origin_transaction_id)));let changed=false;const seenCopies=new Set();moneyData.transactions=moneyData.transactions.filter(t=>{if(!t.syncOriginApp)return true;const k=String(t.syncOriginApp)+'|'+String(t.syncOriginId);if(!remoteKeys.has(k)||seenCopies.has(k))return false;seenCopies.add(k);return true;});for(const r of rows){const originId=String(r.origin_transaction_id),idx=moneyData.transactions.findIndex(t=>(t.syncOriginApp===r.origin_app&&String(t.syncOriginId)===originId)||(r.origin_app==='working-life'&&!t.syncOriginApp&&String(t.id)===originId));if(r.is_deleted){if(idx>=0){moneyData.transactions.splice(idx,1);changed=true;}if(r.origin_app==='working-life'){moneyData.deletedTransactions=Array.isArray(moneyData.deletedTransactions)?moneyData.deletedTransactions:[];if(!moneyData.deletedTransactions.some(t=>String(t.syncOriginId||t.id)===originId)){moneyData.deletedTransactions.push({id:originId,isDeleted:true,updatedAt:r.updated_at||new Date().toISOString(),kind:r.kind,description:r.description,amount:Number(r.amount||0),date:r.transaction_date});changed=true;}}continue;}const resolveWallet=name=>{const w=moneyData.wallets.find(x=>x.status!=='archived'&&x.name.toLowerCase()===String(name||'Cash').toLowerCase())||moneyData.wallets.find(x=>(x.aliases||[]).some(a=>String(a).toLowerCase()===String(name||'').toLowerCase()));return w?.id||'';};const payload={kind:r.kind==='income'?'income':r.kind==='expense'?'expense':'transfer',incomeType:r.kind==='income'&&/^salary\s*[·:-]/i.test(r.description||'')?'salary':'',description:r.description||'Synced transaction',amount:Number(r.amount),wallet:resolveWallet(r.wallet),from:resolveWallet(r.from_wallet),to:resolveWallet(r.to_wallet),walletName:r.wallet||'',fromWalletName:r.from_wallet||'',toWalletName:r.to_wallet||'',date:r.transaction_date||localDateISO(),updatedAt:r.updated_at||new Date().toISOString(),syncOriginApp:r.origin_app,syncOriginId:originId};if(idx>=0){const current=moneyData.transactions[idx],localAt=Date.parse(current.updatedAt||'')||0,remoteAt=Date.parse(payload.updatedAt)||0;if(remoteAt>localAt){moneyData.transactions[idx]={...current,...payload,id:current.id};changed=true;}}else{moneyData.transactions.push({id:'sync-'+r.origin_app+'-'+originId,...payload});changed=true;}}if(changed){localStorage.setItem(moneyKey,JSON.stringify(moneyData));renderMoney();}}};
 
  // Wallet directory: Learning Life is the only app that publishes wallet settings.
  window.walletSyncAdapter={app:'working-life',canManage:true,getWallets(){

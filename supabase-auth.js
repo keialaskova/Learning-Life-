@@ -48,6 +48,7 @@
   if (!window.supabase?.createClient) {
     console.error('Supabase client library is unavailable. Check the CDN connection.');
     const fallback = document.createElement('section');
+    fallback.id = 'supabaseClientFallback';
     fallback.setAttribute('role', 'alert');
     fallback.style.cssText = 'position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;overflow:auto;padding:24px;background:linear-gradient(180deg,#b8e9fb,#ffeedf 48%,#ffe9d8);color:#55372c;font:15px/1.5 system-ui;text-align:center';
     fallback.innerHTML = '<div style="width:min(100%,390px);padding:28px 22px;border:1px solid #e5cabb;border-radius:24px;background:#fffaf3;box-shadow:0 14px 35px #79503420"><h1 style="margin:0 0 8px;font-size:25px">Account connection needed ♡</h1><p style="margin:0 0 16px">Connect to the internet, then reload so we can securely check your account.</p><button type="button" style="border:0;border-radius:999px;padding:13px 24px;background:#e67d8e;color:white;font-weight:800" onclick="location.reload()">Try again</button></div>';
@@ -527,6 +528,7 @@
     $('sharedAccountSettingsLogout').hidden = !email;
   }
   function update(session) {
+    if (window.__offlineMode) return;
     const email = session?.user?.email;
     launcher.textContent = '☁ Shared account';
     window.__sharedSession = session || null;
@@ -536,8 +538,10 @@
     else if (!session && window.__authInitialized) showLoginGate('login');
   }
   window.__authInitialized = false;
+  window.__authSessionCheckComplete = false;
   // Subscribe before getSession() so recovery events emitted during URL detection cannot be missed.
   client.auth.onAuthStateChange((event, session) => {
+    if (window.__offlineMode) return;
     if (event === 'PASSWORD_RECOVERY') {
       passwordRecoveryFlow = true;
       window.__sharedSession = session || null;
@@ -552,9 +556,16 @@
     update(session);
   });
   client.auth.getSession().then(({ data, error }) => {
+    if (window.__offlineMode) return;
+    window.__authSessionCheckComplete = true;
     window.__authInitialized = true;
     if (error) {
       console.error(error);
+      const authErrorText = `${error?.name || ''} ${error?.message || error || ''}`;
+      if (window.__offlineAuthAvailable && (error?.status === 0 || /failed to fetch|network|timeout|offline|connection|load failed|internet|err_internet_disconnected|networkerror/i.test(authErrorText))) {
+        window.__authNetworkError = authErrorText || 'Network unavailable';
+        return;
+      }
       showLoginGate('login', 'Could not check your saved session. Check your connection and sign in again.');
       return;
     }
@@ -578,8 +589,15 @@
       if (authCallbackError || isRecoveryCallback) clearAuthCallbackParams();
     }
   }).catch(error => {
+    if (window.__offlineMode) return;
+    window.__authSessionCheckComplete = true;
     window.__authInitialized = true;
     console.error('Could not initialize account session:', error);
+    const authErrorText = `${error?.name || ''} ${error?.message || error || ''}`;
+    if (window.__offlineAuthAvailable && (error?.status === 0 || /failed to fetch|network|timeout|offline|connection|load failed|internet|err_internet_disconnected|networkerror/i.test(authErrorText))) {
+      window.__authNetworkError = authErrorText || 'Network unavailable';
+      return;
+    }
     showLoginGate('login', 'Could not check your account session. Check your connection and try again.');
   });
   // Do not observe the whole document: updating the settings card creates childList

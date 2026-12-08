@@ -1,7 +1,7 @@
 # Working Life + LifeLog account sync and Reset data
 
 ## Upload
-1. Run `RESET-DATA-SUPABASE-SETUP.sql` in Supabase SQL Editor once for this Supabase project, before deploying either app. This is a database setup only; it does not delete any records by itself. It adds reset-generation columns, a password-protected reset RPC, and database guards that reject stale uploads after a reset.
+1. Use the complete **Phase 1 coordinated sync SQL order** below in the shared Supabase project before deploying either app. Do not run only one or two scripts from that sequence. This database setup does not reset or delete any data by itself.
 2. Extract this ZIP.
 3. Upload all extracted files into the root of the existing GitHub Pages repository for this app.
 4. Replace matching files. Keep the repository's existing `assets` folder unchanged.
@@ -24,3 +24,20 @@
 
 ## Verification status
 The ZIP structure, JavaScript syntax, inline app scripts, versioned script references, reset RPC SQL, and reset marker checks are verified. A live Supabase reset and cross-device test still needs to be performed after deployment. Test with a non-important account before relying on it for important records.
+
+## Phase 1 coordinated sync SQL order
+Before deploying the Phase 1 update, use the same Supabase project for both apps and verify the shared-money setup is already installed. If it is not, run `SUPABASE-SHARED-MONEY.sql` first. Then run these scripts in order:
+
+1. `COORDINATED-SYNC-SETUP.sql` — shared wallet directory and work-session table.
+2. `SHARED-TASKS-SUPABASE-SETUP.sql` — shared task/habit definitions, completion history, and safe legacy-import columns.
+3. `RESET-DATA-SUPABASE-SETUP.sql` — reset markers and stale-write protection for app data, money, tasks, completions, and work sessions.
+
+These scripts are designed to be rerun for their listed objects, but run them first in a non-production/test Supabase project and review any SQL errors before deploying the app ZIPs. The application ZIPs do not execute database migrations automatically.
+
+The older Learning Life Tasks/Habits import is optional and runs only after signing in, from the device that holds those older local lists. It prompts before importing, saves a local backup first, and leaves the original lists intact.
+
+## Known data-sync boundaries
+- Learning Life Health logs and LifeLog daily records remain separate; no automatic merge is performed to avoid duplicate activities.
+- LifeLog Memories and media remain device-local until a shared Storage workflow is added and tested.
+- The shared wallet directory synchronizes wallet definitions only. Legacy LifeLog opening-balance values are retained locally and are not yet a shared opening-balance source.
+- Shared money transactions store a calendar date, not a separate time-of-day value.

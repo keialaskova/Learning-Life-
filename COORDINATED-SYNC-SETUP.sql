@@ -47,6 +47,16 @@ create table if not exists public.shared_work_sessions (
 create index if not exists shared_work_sessions_user_time on public.shared_work_sessions(user_id, time_in desc);
 create unique index if not exists shared_work_sessions_one_active_per_user
   on public.shared_work_sessions(user_id) where status = 'active';
+
+-- When the account-reset setup has been installed, serialize work-session writes with resets.
+DO $$
+BEGIN
+  IF to_regprocedure('public.lock_account_sync_writes()') IS NOT NULL THEN
+    EXECUTE 'DROP TRIGGER IF EXISTS trg_lock_shared_work_sessions_writes ON public.shared_work_sessions';
+    EXECUTE 'CREATE TRIGGER trg_lock_shared_work_sessions_writes BEFORE INSERT OR UPDATE OR DELETE ON public.shared_work_sessions FOR EACH STATEMENT EXECUTE FUNCTION public.lock_account_sync_writes()';
+  END IF;
+END;
+$$;
 alter table public.shared_work_sessions enable row level security;
 drop policy if exists "Users can read own work sessions" on public.shared_work_sessions;
 create policy "Users can read own work sessions" on public.shared_work_sessions for select to authenticated using (auth.uid() = user_id);

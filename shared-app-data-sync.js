@@ -44,7 +44,7 @@
   let switchingOwner = false;
   let timer = null;
   let queued = new Set();
-  let meta = { initialized: false, lastLocalAt: {}, lastSyncedAt: {} };
+  let meta = { initialized: false, lastLocalAt: {}, lastSyncedAt: {}, offlineChangedAt: {}, pendingOffline: false };
   let metaKey = '';
 
   const parse = raw => {
@@ -58,9 +58,11 @@
       meta = {
         initialized: value.initialized === true,
         lastLocalAt: value.lastLocalAt || {},
-        lastSyncedAt: value.lastSyncedAt || {}
+        lastSyncedAt: value.lastSyncedAt || {},
+        offlineChangedAt: value.offlineChangedAt || {},
+        pendingOffline: value.pendingOffline === true
       };
-    } catch { meta = { initialized: false, lastLocalAt: {}, lastSyncedAt: {} }; }
+    } catch { meta = { initialized: false, lastLocalAt: {}, lastSyncedAt: {}, offlineChangedAt: {}, pendingOffline: false }; }
   };
   const saveMeta = () => {
     if (!metaKey) return;
@@ -112,7 +114,7 @@
     }
     return copy;
   }
-  function applyPayload(key, remoteValue) {
+  function applyPayload(key, remoteValue, options = {}) {
     if (remoteValue && typeof remoteValue === 'object' && remoteValue.__deleted === true) {
       localStorage.removeItem(key);
       return;
@@ -121,14 +123,30 @@
     const current = (() => {
       try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; }
     })();
+    const preserveLocalCentral = options.preserveLocalCentral === true;
     if (key === 'learningLifeMoneyV1') {
-      next = { ...(next && typeof next === 'object' ? next : {}), transactions: Array.isArray(current?.transactions) ? current.transactions : [] };
+      const incoming = next && typeof next === 'object' ? next : {};
+      next = {
+        ...incoming,
+        // Transactions are reconciled by shared_money_transactions, not by this snapshot.
+        transactions: Array.isArray(current?.transactions) ? current.transactions : [],
+        ...(preserveLocalCentral && Array.isArray(current?.deletedTransactions) ? { deletedTransactions: current.deletedTransactions } : {}),
+        ...(preserveLocalCentral && Array.isArray(current?.wallets) ? { wallets: current.wallets } : {}),
+        ...(preserveLocalCentral && Array.isArray(current?.deletedWallets) ? { deletedWallets: current.deletedWallets } : {})
+      };
     }
     if (key === 'lifelog_v1_data') {
+      const incoming = next && typeof next === 'object' ? next : {};
       next = {
-        ...(next && typeof next === 'object' ? next : {}),
+        ...incoming,
+        // Money, wallet-directory, and work-session tables reconcile these central records.
         transactions: Array.isArray(current?.transactions) ? current.transactions : [],
-        memories: Array.isArray(current?.memories) ? current.memories : []
+        memories: Array.isArray(current?.memories) ? current.memories : [],
+        ...(preserveLocalCentral && Array.isArray(current?.deletedTransactions) ? { deletedTransactions: current.deletedTransactions } : {}),
+        ...(preserveLocalCentral && Array.isArray(current?.wallets) ? { wallets: current.wallets } : {}),
+        ...(preserveLocalCentral && Array.isArray(current?.walletDirectory) ? { walletDirectory: current.walletDirectory } : {}),
+        ...(preserveLocalCentral && typeof current?.walletDirectoryLoaded === 'boolean' ? { walletDirectoryLoaded: current.walletDirectoryLoaded } : {}),
+        ...(preserveLocalCentral && Array.isArray(current?.workSessions) ? { workSessions: current.workSessions } : {})
       };
       if (current && Object.prototype.hasOwnProperty.call(current, 'pin')) next.pin = current.pin;
     }
@@ -204,6 +222,8 @@
         if (current.walletOpening && typeof current.walletOpening === 'object') reset.walletOpening = {};
         if (!reset.categories) delete reset.categories;
         localStorage.setItem('lifelog_v1_data', JSON.stringify(reset));
+        // A LifeLog reset must also discard offline task completions created before the reset.
+        try { localStorage.removeItem('lifelog_task_pending_' + uid); } catch {}
         clearLifeLogMediaDatabase();
       } else {
         for (const key of KEYS) {
@@ -217,6 +237,24 @@
             localStorage.removeItem(key);
           }
         }
+      }
+      // Learning Life owns task definitions and legacy task/habit import backups.
+      // Keep them intact for a LifeLog-only reset; clear them only for a Learning Life
+      // or full-account reset.
+      if (APP_ID === 'working-life' && (marker.scope === 'working-life' || marker.scope === 'both')) {
+        try { localStorage.removeItem('working_life_shared_tasks_cache_v1:' + uid); } catch {}
+        try {
+          const prefixes = [
+            '__shared_task_legacy_backup_v1__:' + uid + ':',
+            '__shared_task_legacy_import_v1__:' + uid
+          ];
+          const remove = [];
+          for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key && prefixes.some(prefix => key.startsWith(prefix))) remove.push(key);
+          }
+          remove.forEach(key => localStorage.removeItem(key));
+        } catch {}
       }
       localStorage.setItem(appliedKey, String(marker.id));
       localStorage.setItem(OWNER_KEY, uid);
@@ -269,7 +307,13 @@
     if (!userId || !ready || !KEY_SET.has(key)) return;
     const raw = localStorage.getItem(key);
     const value = raw == null ? { __deleted: true } : preparePayload(key, parse(raw));
+    const offlineAt = Number(meta.offlineChangedAt?.[key] || 0);
     await upsertKey(key, value);
+    if (offlineAt && Number(meta.offlineChangedAt?.[key] || 0) === offlineAt) {
+      delete meta.offlineChangedAt[key];
+      meta.pendingOffline = Object.keys(meta.offlineChangedAt || {}).length > 0;
+      saveMeta();
+    }
   }
   function queueKey(key) {
     if (!userId || !ready || applying || !KEY_SET.has(key)) return;
@@ -319,7 +363,7 @@
     say('Loading your account data…');
     try {
       const syncingUser = userId;
-      const firstAccountLoad = meta.initialized !== true;
+      const firstAccountLoad = meta.initialized !== true && meta.pendingOffline !== true;
       const { data: rows, error } = await client.from(TABLE)
         .select('data_key,payload,updated_at')
         .eq('user_id', syncingUser)
@@ -345,32 +389,50 @@
           const row = remoteByKey.get(key);
           const localRaw = localStorage.getItem(key);
           if (firstAccountLoad) {
-            // First sync is download-only. Never upload pre-existing/local guest data.
+            // A genuinely new account/device remains download-only. A device with an
+            // account-owned, explicitly tracked offline edit must reconcile that edit.
+            const offlineAt = Number(meta.offlineChangedAt?.[key] || 0);
             if (row) {
-              applyPayload(key, row.payload);
-              meta.lastSyncedAt[key] = Date.parse(row.updated_at) || Date.now();
+              const cloudAt = Date.parse(row.updated_at) || 0;
+              if (offlineAt > cloudAt) {
+                push.push([key, localRaw == null ? { __deleted: true } : preparePayload(key, parse(localRaw)), offlineAt]);
+              } else {
+                applyPayload(key, row.payload, { preserveLocalCentral: false });
+                meta.lastSyncedAt[key] = cloudAt || Date.now();
+                delete meta.offlineChangedAt[key];
+              }
+            } else if (offlineAt > 0) {
+              push.push([key, localRaw == null ? { __deleted: true } : preparePayload(key, parse(localRaw)), offlineAt]);
             }
             continue;
           }
 
           const lastLocalAt = Number(meta.lastLocalAt[key] || 0);
           const lastSyncedAt = Number(meta.lastSyncedAt[key] || 0);
+          const offlineAt = Number(meta.offlineChangedAt?.[key] || 0);
           if (row) {
             const cloudAt = Date.parse(row.updated_at) || 0;
-            const localWasEditedAfterSync = localRaw != null && lastLocalAt > 0 && lastLocalAt > lastSyncedAt && lastLocalAt > cloudAt;
-            if (localWasEditedAfterSync) push.push([key, preparePayload(key, parse(localRaw))]);
-            else {
-              applyPayload(key, row.payload);
+            const localWasEditedAfterSync = offlineAt > cloudAt || (localRaw != null && lastLocalAt > 0 && lastLocalAt > lastSyncedAt && lastLocalAt > cloudAt);
+            if (localWasEditedAfterSync) {
+              push.push([key, localRaw == null ? { __deleted: true } : preparePayload(key, parse(localRaw)), offlineAt]);
+            } else {
+              applyPayload(key, row.payload, { preserveLocalCentral: true });
               meta.lastSyncedAt[key] = cloudAt || Date.now();
+              delete meta.offlineChangedAt[key];
             }
-          } else if (localRaw != null && lastLocalAt > 0 && lastLocalAt > lastSyncedAt) {
-            // A key without a cloud row is uploaded only after a post-login local edit.
-            push.push([key, preparePayload(key, parse(localRaw))]);
+          } else if (offlineAt > 0 || (localRaw != null && lastLocalAt > 0 && lastLocalAt > lastSyncedAt)) {
+            push.push([key, localRaw == null ? { __deleted: true } : preparePayload(key, parse(localRaw)), offlineAt]);
           }
+
         }
       } finally { applying = false; }
 
-      for (const [key, payload] of push) await upsertKey(key, payload);
+      for (const [key, payload, offlineAt] of push) {
+        await upsertKey(key, payload);
+        if (offlineAt && Number(meta.offlineChangedAt?.[key] || 0) === offlineAt) delete meta.offlineChangedAt[key];
+      }
+      meta.pendingOffline = Object.keys(meta.offlineChangedAt || {}).length > 0;
+      saveMeta();
       if (userId !== syncingUser) return;
       meta.initialized = true;
       saveMeta();
@@ -404,14 +466,20 @@
     const cloudAt = Date.parse(row.updated_at) || Date.now();
     const lastLocalAt = Number(meta.lastLocalAt[key] || 0);
     const lastSyncedAt = Number(meta.lastSyncedAt[key] || 0);
-    if (lastLocalAt > lastSyncedAt && lastLocalAt > cloudAt) {
+    const offlineAt = Number(meta.offlineChangedAt?.[key] || 0);
+    if (offlineAt > cloudAt || (lastLocalAt > lastSyncedAt && lastLocalAt > cloudAt)) {
       queued.add(key);
       flushQueued();
       return;
     }
+    if (offlineAt) {
+      delete meta.offlineChangedAt[key];
+      meta.pendingOffline = Object.keys(meta.offlineChangedAt || {}).length > 0;
+      saveMeta();
+    }
     applying = true;
     try {
-      applyPayload(key, row.payload);
+      applyPayload(key, row.payload, { preserveLocalCentral: true });
       meta.lastSyncedAt[key] = cloudAt;
       saveMeta();
     } finally { applying = false; }

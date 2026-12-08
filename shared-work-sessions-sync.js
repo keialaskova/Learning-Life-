@@ -33,7 +33,20 @@
   function markerApplied(appId, uid, marker) {
     return !marker || localStorage.getItem(RESET_APPLIED_PREFIX + appId + ':' + uid) === marker.id;
   }
+  function validateLocalSession(session) {
+    if (!session || !session.id) return 'missing session ID';
+    const start = Date.parse(session.timeIn || '');
+    if (!Number.isFinite(start)) return 'invalid Time In';
+    const end = session.timeOut ? Date.parse(session.timeOut) : null;
+    if (session.timeOut && !Number.isFinite(end)) return 'invalid Time Out';
+    if (end !== null && end <= start) return 'Time Out is not after Time In';
+    const updated = Date.parse(session.updatedAt || new Date().toISOString());
+    if (!Number.isFinite(updated)) return 'invalid updated timestamp';
+    return '';
+  }
   function localRow(session, uid) {
+    const issue = validateLocalSession(session);
+    if (issue) throw new Error('Skipping work session ' + String(session?.id || '(missing ID)') + ': ' + issue + '.');
     return {
       user_id: uid,
       session_id: String(session.id),
@@ -41,7 +54,7 @@
       time_out: session.timeOut ? new Date(session.timeOut).toISOString() : null,
       note: String(session.note || ''),
       status: session.deletedAt ? 'deleted' : (session.timeOut ? 'completed' : 'active'),
-      updated_at: session.updatedAt || new Date().toISOString(),
+      updated_at: new Date(session.updatedAt || new Date().toISOString()).toISOString(),
       reset_marker_id: localStorage.getItem(RESET_APPLIED_PREFIX + 'lifelog:' + uid) || null
     };
   }
@@ -75,10 +88,15 @@
       if (activeUserId !== uid || resetting || window.__cloudResetInProgress) return;
       const remoteById = new Map((remoteBefore || []).map(row => [String(row.session_id), row]));
       if (adapter.canPublish === true) {
-        let local = (adapter.getSessions() || []).filter(s => s && s.id && s.timeIn);
+        const allLocal = (adapter.getSessions() || []).filter(s => s && s.id);
+        const invalidLocal = allLocal.filter(s => !!validateLocalSession(s));
+        let local = allLocal.filter(s => !validateLocalSession(s));
+        if (invalidLocal.length) {
+          console.warn('Work session sync skipped ' + invalidLocal.length + ' invalid local session(s). They remain saved on this device for review.');
+        }
         // Resolve simultaneous offline clock-ins before hitting the account-level unique active-session index.
         const activeCandidates = [
-          ...local.filter(s => !s.deletedAt && !s.timeOut).map(s => ({ id: String(s.id), time: Date.parse(s.timeIn) || 0, source: 'local', session: s })),
+          ...local.filter(s => !s.deletedAt && !s.timeOut).map(s => ({ id: String(s.id), time: Date.parse(s.timeIn), source: 'local', session: s })),
           ...(remoteBefore || []).filter(r => r.status === 'active' && !r.time_out).map(r => ({ id: String(r.session_id), time: Date.parse(r.time_in) || 0, source: 'remote', row: r }))
         ];
         activeCandidates.sort((a, b) => a.time - b.time || (a.source === 'remote' ? -1 : 1));
@@ -97,7 +115,7 @@
               remoteById.set(candidate.id, tombstone);
             }
           }
-          local = (adapter.getSessions() || []).filter(s => s && s.id && s.timeIn);
+          local = (adapter.getSessions() || []).filter(s => s && s.id && !validateLocalSession(s));
         }
         const pending = [];
         for (const session of local) {
@@ -117,7 +135,12 @@
       const markerAt = lifeMarker?.at || 0;
       const visible = (data || []).filter(row => (Date.parse(row.updated_at) || 0) > markerAt);
       adapter.applyRemote(visible.map(normalizeRow));
-      status(adapter.canPublish === true ? 'Work sessions synced.' : 'Work reports synced from LifeLog.');
+      const invalidCount = adapter.canPublish === true
+        ? (adapter.getSessions() || []).filter(s => s && s.id && validateLocalSession(s)).length
+        : 0;
+      status(adapter.canPublish === true
+        ? (invalidCount ? `Work sessions synced. ${invalidCount} older record(s) need review on this device.` : 'Work sessions synced.')
+        : 'Work reports synced from LifeLog.');
       window.dispatchEvent(new CustomEvent('shared-work-sessions-updated', { detail: { userId: uid, count: visible.filter(x => x.status !== 'deleted').length } }));
     } catch (error) {
       console.error('Work session sync failed:', error);
